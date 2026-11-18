@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>흐이 증시 대시보드</title>
+<title>재테크 한눈에 보기</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%231b64da'/><path d='M3 11l3-3 2 2 5-5' stroke='white' stroke-width='1.8' fill='none'/></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
@@ -13,7 +13,7 @@
     --ink: #ececf0; --ink2: #c3c6cf; --dim: #a2a6b0; --faint: #8e929c;
     --blue: #4c94ff; --rise: #ff6670; --fall: #5ba0ff;
     --amber-wash: #3a2e14; --amber-ink: #ffc861;
-    --red-wash: #3d1a1e;
+    --red-wash: #3d1a1e; --blue-wash: #1a2a44;
   }
   * { box-sizing: border-box; margin: 0; }
   body {
@@ -22,96 +22,234 @@
     font-size: 15px; line-height: 1.55; letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
   }
+  a { color: var(--blue); text-decoration: none; }
   main { max-width: 1100px; margin: 0 auto; padding: 32px 40px 64px; }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
   .updated { color: var(--dim); font-size: 13px; font-weight: 600; }
-  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; margin: 48px 0 16px; }
-  h2:first-of-type { margin-top: 32px; }
+
+  /* 탭 */
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--section); border-radius: 14px; margin-top: 20px; }
+  .tabs button { border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 15px; font-weight: 700;
+    padding: 8px 18px; border-radius: 10px; cursor: pointer; }
+  .tabs button.on { background: var(--track); color: var(--ink); }
+  .pane { display: none; } .pane.on { display: block; }
+
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; margin: 44px 0 14px; }
+  .pane > h2:first-child { margin-top: 28px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .card { background: var(--section); border-radius: 20px; padding: 22px 24px; }
-  .label { color: var(--ink2); font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
-  .value { font-size: 30px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; margin-top: 8px; }
+  .label { color: var(--ink2); font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .value { font-size: 28px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; margin-top: 8px; }
   .chg { font-size: 15px; font-weight: 700; margin-top: 4px; }
-  .date { color: var(--faint); font-size: 12px; font-weight: 600; margin-top: 10px; }
+  .desc { color: var(--dim); font-size: 13px; margin-top: 10px; line-height: 1.5; }
+  .date, .rule { color: var(--faint); font-size: 12px; font-weight: 600; margin-top: 8px; }
   .up { color: var(--rise); } .down { color: var(--fall); } .flat { color: var(--dim); }
-  .rule { color: var(--faint); font-size: 12px; font-weight: 600; margin-top: 10px; }
   .badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--track); color: var(--ink2); white-space: nowrap; }
-  .badge.signal { background: var(--amber-wash); color: var(--amber-ink); }
-  .badge.strong { background: var(--red-wash); color: var(--rise); }
-  .summary { font-size: 17px; font-weight: 700; color: var(--ink2); margin-top: 6px; }
+  .badge.signal, .badge.warn { background: var(--amber-wash); color: var(--amber-ink); }
+  .badge.strong, .badge.hot { background: var(--red-wash); color: var(--rise); }
+  .badge.info { background: var(--blue-wash); color: var(--blue); }
+  .summary { font-size: 17px; font-weight: 700; color: var(--ink2); }
   .summary b { color: var(--ink); }
-  .error { background: var(--section); border-radius: 20px; padding: 24px; margin-top: 32px; color: var(--ink2); }
+
+  /* 저점 신호 읽는 법 */
+  .guide { background: var(--section); border-radius: 20px; padding: 22px 24px; margin-top: 16px; }
+  .guide h3 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .guide table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .guide th { color: var(--faint); font-size: 12px; font-weight: 600; text-align: left; padding: 6px 0; }
+  .guide td { padding: 8px 0; border-top: 1px solid var(--track); color: var(--ink2); }
+  .guide td.num { font-weight: 700; color: var(--ink); text-align: right; }
+  .guide th.num { text-align: right; }
+  .guide tr.base td { color: var(--dim); }
+  .guide ul { margin-top: 16px; padding-left: 18px; color: var(--ink2); font-size: 14px; }
+  .guide li + li { margin-top: 6px; }
+  .guide .src { color: var(--faint); font-size: 12px; margin-top: 12px; }
+
+  /* 공모주 */
+  .ipo { display: grid; gap: 12px; }
+  .ipo .card { padding: 20px 24px; }
+  .ipo-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ipo-head b { font-size: 18px; letter-spacing: -0.03em; }
+  .ipo-head .ind { color: var(--dim); font-size: 13px; font-weight: 600; }
+  .ipo-head a { margin-left: auto; font-size: 13px; font-weight: 600; }
+  .facts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 16px; margin-top: 14px; }
+  .facts .k { color: var(--faint); font-size: 12px; font-weight: 600; }
+  .facts .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .facts .v small { color: var(--dim); font-size: 12px; font-weight: 600; display: block; }
+  .note { color: var(--faint); font-size: 12px; font-weight: 600; margin-top: 14px; line-height: 1.6; }
+  .empty, .error { background: var(--section); border-radius: 20px; padding: 24px; color: var(--ink2); }
+  footer { color: var(--faint); font-size: 12px; margin-top: 56px; line-height: 1.7; }
+
+  @media (max-width: 900px) { .facts { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 760px) {
     main { padding: 20px 16px 48px; }
     .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-    .card { padding: 18px; }
+    .card, .guide { padding: 18px; }
     .value { font-size: 22px; }
-    .label { flex-direction: column; align-items: flex-start; }
+    .label { flex-direction: column; }
+    .facts { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>증시 대시보드</h1>
+    <h1>재테크 한눈에 보기</h1>
     <span class="updated" id="updated"></span>
   </header>
-  <div id="app"></div>
+  <nav class="tabs">
+    <button data-tab="market">증시 지표</button>
+    <button data-tab="ipo">공모주</button>
+  </nav>
+  <section class="pane" id="market"></section>
+  <section class="pane" id="ipo"></section>
+  <footer>
+    투자 권유가 아니에요. 참고용 정보이고, 투자 판단과 책임은 본인에게 있어요.<br>
+    데이터: 야후 파이낸스 · FRED(미국 세인트루이스 연준) · CNN · 38커뮤니케이션. 하루 두 번 자동 업데이트.
+  </footer>
 </main>
 <script>
-// 판정 기준 설명 — fetch.py RULES와 같은 값 (기준 바꾸면 여기 글자도 같이)
+// ───── 저점 판독 기준 — fetch.py RULES와 같은 값 (기준 바꾸면 여기 글자도 같이)
 const LOW = {
-  "VIX":   { title: "VIX 공포지수",    fmt: v => v.toFixed(1),        rule: "36 이상 신호 · 60 이상 강한 신호" },
-  "이격도": { title: "200일선 이격도", fmt: v => sign(v, 1) + "%",     rule: "-8% 이하 신호 · -24% 이하 강한 신호" },
-  "RSI":   { title: "RSI(14)",        fmt: v => v.toFixed(1),        rule: "30 이하 신호 · 22 미만 강한 신호" },
+  "VIX":   { title: "VIX 공포지수",   fmt: v => v.toFixed(1),    rule: "36 이상 신호 · 60 이상 강한 신호",
+             desc: "앞으로 한 달 동안 S&P500이 얼마나 출렁일지 시장이 예상한 값. 평소 15~20, 겁먹으면 치솟아요." },
+  "이격도": { title: "200일선 이격도", fmt: v => sign(v, 1) + "%", rule: "-24% 이하 강한 신호 (약한 단계 없음)",
+             desc: "S&P500이 최근 200일 평균보다 얼마나 아래 있는지. 깊을수록 과하게 빠진 상태예요." },
+  "RSI":   { title: "RSI(14)",       fmt: v => v.toFixed(1),    rule: "30 이하 신호 · 22 미만 강한 신호",
+             desc: "최근 14일 동안 오른 힘과 내린 힘의 비율. 30 아래면 '너무 많이 팔렸다'는 뜻이에요." },
 };
 const STATE = { calm: "평온", signal: "저점 신호", strong: "강한 신호" };
 
+// 07-시장저점-지표검증 결과 (S&P500 1990~2025, 신호 뜬 날 샀을 때 1년 뒤)
+const BACKTEST = [
+  ["VIX 40 이상", "+33%", "96%"],
+  ["VIX 50 이상", "+32%", "99%"],
+  ["200일선 이격도 -20% 이하", "+30%", "98%"],
+  ["아무 날이나 샀을 때 (기준)", "+10%", "80%", "base"],
+];
+
+// ───── 숫자 꾸미기
 const sign = (v, d) => (v > 0 ? "+" : "") + v.toFixed(d);
-const num = (v, d) => v.toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
-const fmtValue = q => ({ "%p": num(q.value, 2) + "%", "원": num(q.value, 2) + "원", "$": "$" + num(q.value, 2) }[q.unit] ?? num(q.value, 2));
-const fmtChg = q => sign(q.chg, 2) + (q.unit === "%p" ? "%p" : "%");
+const num = (v, d = 0) => v.toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const won = v => v == null ? "-" : num(v) + "원";
+const fmtValue = q => ({
+  "%p": num(q.value, 2) + "%", "원": num(q.value, 2) + "원", "엔": num(q.value, 2) + "엔",
+  "$": "$" + num(q.value, 2), "점": num(q.value, 1),
+}[q.unit] ?? num(q.value, 2));
+const fmtChg = q => sign(q.chg, 2) + ({ "%p": "%p", "점": "점" }[q.unit] ?? "%");
 const dir = v => v > 0 ? "up" : v < 0 ? "down" : "flat";
 const md = d => d.slice(5).replace("-", "/");
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const updated = {};
+const showUpdated = () => document.getElementById("updated").textContent =
+  Object.values(updated).filter(Boolean).sort().pop()?.concat(" 업데이트") ?? "";
 
-function render(data) {
-  document.getElementById("updated").textContent = data.updated + " 업데이트";
+// ───── 탭 1. 증시 지표
+function renderMarket(data) {
+  updated.market = data.updated; showUpdated();
   const n = Object.values(data.low).filter(x => x.state !== "calm").length;
-  let html = `<h2>S&amp;P500 저점 신호</h2>
-    <p class="summary">3개 중 <b>${n}개</b> 신호 ${n ? "" : "· 지금은 평온해요"}</p>
+  let html = `<h2>S&amp;P500 저점 판독</h2>
+    <p class="summary">3개 중 <b>${n}개</b> 신호${n ? "" : " · 지금은 평온해요"}</p>
     <div class="grid" style="margin-top:16px">`;
   for (const [k, x] of Object.entries(data.low)) {
     const L = LOW[k];
     html += `<div class="card">
       <div class="label">${L.title}<span class="badge ${x.state}">${STATE[x.state]}</span></div>
       <div class="value">${L.fmt(x.value)}</div>
-      <div class="rule">${L.rule}</div></div>`;
+      <div class="rule">${L.rule}</div>
+      <div class="desc">${L.desc}</div></div>`;
   }
-  html += `</div>`;
+  html += `</div>
+    <div class="guide">
+      <h3>이 신호, 어떻게 읽나</h3>
+      <table><tr><th>신호 뜬 날 샀다면</th><th class="num">1년 뒤 평균</th><th class="num">1년 뒤 이긴 확률</th></tr>
+      ${BACKTEST.map(([a, b, c, cls]) => `<tr class="${cls ?? ""}"><td>${a}</td><td class="num">${b}</td><td class="num">${c}</td></tr>`).join("")}
+      </table>
+      <ul>
+        <li><b>극단 신호는 진짜였어요.</b> VIX 40 이상, 이격도 -20% 이하에서 샀으면 1년 뒤 거의 다 이겼어요.</li>
+        <li><b>정확한 바닥은 못 집어요.</b> VIX 50 이상에서도 3개월 뒤 수익은 거의 0%. 더 빠질 수 있어요.</li>
+        <li><b>그래서 "지금이 바닥"이 아니라 "지금 사서 1년 들면 이긴다"는 신호.</b> 한 번에 말고 나눠서 사는 게 실전이에요.</li>
+        <li>약한 신호(이격도 -10%)는 너무 자주 떠서 아무 날 산 것보다 못했어요 (77%). 그래서 뺐어요.</li>
+      </ul>
+      <p class="src">S&amp;P500 1990~2025 하락장 10번 검증. 과거 결과가 앞으로도 같다는 보장은 없어요.</p>
+    </div>`;
   for (const g of [...new Set(data.quotes.map(q => q.group))]) {
     html += `<h2>${esc(g)}</h2><div class="grid">`;
     for (const q of data.quotes.filter(q => q.group === g)) {
+      const warn = q.note && /공포|역전/.test(q.note) ? "warn" : "";
       html += `<div class="card">
-        <div class="label">${esc(q.name)}</div>
+        <div class="label">${esc(q.name)}${q.note ? `<span class="badge ${warn}">${esc(q.note)}</span>` : ""}</div>
         <div class="value">${fmtValue(q)}</div>
         <div class="chg ${dir(q.chg)}">${fmtChg(q)}</div>
+        ${q.desc ? `<div class="desc">${esc(q.desc)}</div>` : ""}
         <div class="date">${md(q.date)} 기준</div></div>`;
     }
     html += `</div>`;
   }
-  document.getElementById("app").innerHTML = html;
+  document.getElementById("market").innerHTML = html;
 }
 
-// cache: "no-store" — 브라우저가 어제 data.json을 기억해서 보여주는 것 방지
-fetch("data.json", { cache: "no-store" })
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(render)
-  .catch(() => {
-    document.getElementById("app").innerHTML =
-      `<div class="error">데이터를 못 불러왔어요. 잠시 후 새로고침해 주세요.</div>`;
-  });
+// ───── 탭 2. 공모주
+function ipoCard(x) {
+  const badges = [];
+  if (x.status === "청약중") badges.push(`<span class="badge hot">청약중 · 마감 ${x.dday ? "D-" + x.dday : "오늘"}</span>`);
+  else if (x.status === "청약예정") badges.push(`<span class="badge info">D-${x.dday}</span>`);
+  else badges.push(`<span class="badge">마감</span>`);
+  if (x.market) badges.push(`<span class="badge">${esc(x.market)}</span>`);
+  if (x.spac) badges.push(`<span class="badge">스팩</span>`);
+  const price = x.fixed ? won(x.fixed) + "<small>확정</small>"
+    : x.band_low ? (x.band_low === x.band_high ? won(x.band_low) : `${num(x.band_low)}~${won(x.band_high)}`) + "<small>희망가</small>" : "-";
+  const inst = x.inst_ratio ? `${num(x.inst_ratio, 2)} : 1` + (x.lockup ? `<small>확약 ${esc(x.lockup)}</small>` : "")
+    : `<span style="color:var(--dim)">수요예측 전</span>`;
+  return `<div class="card">
+    <div class="ipo-head"><b>${esc(x.name)}</b>${badges.join("")}
+      ${x.industry ? `<span class="ind">${esc(x.industry)}</span>` : ""}
+      ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">자세히</a>` : ""}</div>
+    <div class="facts">
+      <div><div class="k">청약일</div><div class="v">${md(x.start)} ~ ${md(x.end)}</div></div>
+      <div><div class="k">공모가</div><div class="v">${price}</div></div>
+      <div><div class="k">기관경쟁률</div><div class="v">${inst}</div></div>
+      <div><div class="k">청약 증권사</div><div class="v">${x.brokers.map(esc).join(", ") || "-"}</div></div>
+      <div><div class="k">최소 청약금</div><div class="v">${won(x.min_amount)}${x.min_basis && x.min_basis !== "확정" ? `<small>${esc(x.min_basis)} 기준</small>` : ""}</div></div>
+      <div><div class="k">상장 예정일</div><div class="v">${x.listing ? md(x.listing) : "-"}</div></div>
+    </div></div>`;
+}
+
+function renderIpo(data) {
+  updated.ipo = data.updated; showUpdated();
+  const sections = [["청약 중", "청약중"], ["다가오는 청약", "청약예정"], ["최근 마감 (일주일)", "청약마감"]];
+  let html = "";
+  for (const [title, st] of sections) {
+    const list = data.items.filter(x => x.status === st);
+    html += `<h2>${title}</h2>`;
+    html += list.length ? `<div class="ipo">${list.map(ipoCard).join("")}</div>`
+      : `<div class="empty">${st === "청약중" ? "지금 청약 중인 공모주는 없어요." : "없어요."}</div>`;
+  }
+  html += `<p class="note">최소 청약금 = 공모가 × 10주 × 증거금 50% (균등배정 최소 기준, 증권사마다 다를 수 있어요).
+    공모가 확정 전엔 희망가 맨 위 값으로 계산해서 넉넉하게 잡았어요.<br>
+    출처: <a href="${esc(data.source_url)}" target="_blank" rel="noopener">${esc(data.source)}</a> · ${esc(data.updated)} 기준. 청약 전 증권사 공지를 꼭 확인하세요.</p>`;
+  document.getElementById("ipo").innerHTML = html;
+}
+
+// ───── 탭 전환 (주소 끝 #ipo 로 바로 공모주 탭 열기)
+function show(tab) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === tab));
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { history.replaceState(null, "", "#" + b.dataset.tab); show(b.dataset.tab); });
+show(location.hash === "#ipo" ? "ipo" : "market");
+
+// ───── 데이터 불러오기. 하나가 실패해도 다른 탭은 보이게 따로따로
+// cache: "no-store" — 브라우저가 어제 파일을 기억해서 보여주는 것 방지
+function load(file, render, id) {
+  fetch(file, { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(() => document.getElementById(id).innerHTML =
+      `<div class="error" style="margin-top:28px">데이터를 못 불러왔어요. 잠시 후 새로고침해 주세요.</div>`);
+}
+load("data.json", renderMarket, "market");
+load("ipo.json", renderIpo, "ipo");
 </script>
 </body>
 </html>
