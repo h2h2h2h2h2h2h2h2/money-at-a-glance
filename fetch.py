@@ -85,12 +85,12 @@ def low_signals(spx, vix):
     return {k: {"value": v, "state": judge(k, v)} for k, v in vals.items()}
 
 
-def get(url, headers=None, tries=2):
+def get(url, headers=None, tries=2, timeout=60):
     """인터넷에서 글자 받아오기. 느린 곳이 있어서 한 번 실패하면 한 번 더 해봄"""
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
     for i in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read().decode("utf-8")
         except Exception:
             if i == tries - 1:
@@ -117,11 +117,14 @@ def parse_fear_greed(text):
 def extras():
     """야후 말고 다른 곳에서 받는 것들. 하나 실패해도 나머지는 계속."""
     out = []
-    # 전체 기록(1976년~)을 받으면 파일이 커서 GitHub 서버에서 시간 초과 → 최근 두 달치만 받음
+    # 최근 두 달치만 받음 (전체 기록은 1976년부터라 큼)
+    # 11-18 확인: GitHub 서버에서는 FRED 주소가 아예 응답이 없음(시간 초과). 업데이트가 느려지지 않게 15초만 기다리고 포기
+    # → 고치려면 FRED 공식 API(무료 열쇠 필요)로 바꾸기
     since = (datetime.now(KST) - timedelta(days=60)).strftime("%Y-%m-%d")
     for group, name, sid, unit, desc in FRED:
         try:
-            q = parse_fred(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={since}"), unit)
+            q = parse_fred(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={since}",
+                               tries=1, timeout=15), unit)
             out.append({"group": group, "name": name, "unit": unit, "desc": desc, **q})
         except Exception as e:
             print(f"⚠️ {name}(FRED {sid}) 실패: {e}")
