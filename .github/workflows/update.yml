@@ -23,6 +23,8 @@ jobs:
       # 공모주는 실패해도 증시 지표는 올라가게 (ipo.json은 저장소에 있는 이전 값 그대로)
       - run: python fetch_ipo.py
         continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }} # 기관경쟁률 800:1 넘으면 폰 알림 (08과 같은 토픽)
       # 숨김파일(.github 등)은 netlify가 알아서 빼고 올림
       - run: npx -y netlify-cli deploy --prod --dir . --no-build
         env:
