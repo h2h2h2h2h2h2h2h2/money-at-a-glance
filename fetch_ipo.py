@@ -7,8 +7,9 @@
 출처: 38커뮤니케이션 (http://www.38.co.kr). https는 사이트 보안설정이 오래돼서 접속이 막힘.
 법적고지가 허락 없는 재배포를 막음 → 혼자 볼 때만 이 출처 사용, 같이 보게 되면 DART로 교체.
 
-폰 알림: 청약 예정·청약 중인 공모주의 기관경쟁률이 800:1을 새로 넘으면 ntfy로 알림 (08 폰알림과 같은 방식).
-  '새로'인지는 지금 사이트에 올라가 있는 ipo.json(직전 값)과 비교해서 판단 → 같은 종목은 한 번만 알림.
+폰 알림 (ntfy, 08 폰알림과 같은 채널) — 기관경쟁률 800:1 넘는 공모주에 대해 두 번:
+  1) 새로 넘었을 때 한 번 ('새로'는 지금 사이트에 올라가 있는 ipo.json = 직전 값과 비교)
+  2) 청약 첫날 아침에 한 번 더 (그날 첫 실행 = 아침 7:30 업데이트에서만)
 
 사용법:
   python fetch_ipo.py         # ipo.json 새로 쓰기 (+ NTFY_TOPIC 있으면 알림)
@@ -253,15 +254,41 @@ def alert_text(x):
     return "\n".join(lines)
 
 
-def prev_items():
-    """지금 사이트에 올라가 있는 ipo.json = 직전 값. 못 받으면 빈 목록(→ 알림이 한 번 겹칠 수는 있음)"""
+def prev_snapshot():
+    """지금 사이트에 올라가 있는 ipo.json = 직전 값 → (공모주 목록, 업데이트 날짜 'YYYY-MM-DD').
+    못 받으면 ([], None) (→ 알림이 한 번 겹칠 수는 있음)"""
     try:
         req = urllib.request.Request(f"{SITE}/ipo.json", headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=20) as r:
-            return json.loads(r.read().decode("utf-8"))["items"]
+            j = json.loads(r.read().decode("utf-8"))
+        return j["items"], j["updated"][:10]
     except Exception as e:
         print(f"⚠️ 직전 ipo.json 못 받음: {e}")
+        return [], None
+
+
+def starts_today(items, today, first_run):
+    """오늘이 청약 첫날인 800:1 초과 공모주. 하루 2번 도니까 '오늘 첫 실행'에서만 보냄"""
+    if not first_run:
         return []
+    return [x for x in hot(items) if x["start"] == today.isoformat()]
+
+
+def plan_alerts(items, prev, prev_date, today, hour):
+    """보낼 알림 목록 [(제목, 내용)]. 두 조건에 동시에 걸리면 하나로 합쳐서 한 번만"""
+    # 오늘 첫 실행 = 직전 업데이트가 어제 이전. 직전 값을 못 받았으면 오전(아침 실행)인지로 판단
+    first_run = prev_date < today.isoformat() if prev_date else hour < 12
+    fresh = new_hot(items, prev)
+    today_list = [x for x in starts_today(items, today, first_run) if x not in fresh]
+    out = []
+    if fresh:
+        body = "\n\n".join(("오늘 청약 시작!\n" if x["start"] == today.isoformat() else "") + alert_text(x)
+                           for x in fresh)
+        out.append((f"공모주 기관경쟁률 {ALERT_RATIO}:1 넘음 ({len(fresh)}개)", body))
+    if today_list:
+        names = ", ".join(x["name"] for x in today_list)
+        out.append((f"오늘 청약 시작: {names}", "\n\n".join(alert_text(x) for x in today_list)))
+    return out
 
 
 def send(topic, title, body):
@@ -279,18 +306,18 @@ def send(topic, title, body):
     urllib.request.urlopen(req, timeout=20).read()
 
 
-def notify(items):
+def notify(items, now):
     topic = os.environ.get("NTFY_TOPIC")
     if not topic:
         print("NTFY_TOPIC 없음 → 알림 건너뜀")
         return
-    fresh = new_hot(items, prev_items())
-    if not fresh:
-        print(f"기관경쟁률 {ALERT_RATIO}:1 새로 넘은 공모주 없음")
-        return
-    title = f"공모주 기관경쟁률 {ALERT_RATIO}:1 넘음 ({len(fresh)}개)"
-    send(topic, title, "\n\n".join(alert_text(x) for x in fresh))
-    print(f"→ 알림 보냄: {', '.join(x['name'] for x in fresh)}")
+    prev, prev_date = prev_snapshot()
+    alerts = plan_alerts(items, prev, prev_date, now.date(), now.hour)
+    if not alerts:
+        print(f"보낼 알림 없음 (기관경쟁률 {ALERT_RATIO}:1 새로 넘은 것·오늘 청약 시작하는 것 없음)")
+    for title, body in alerts:
+        send(topic, title, body)
+        print(f"→ 알림 보냄: {title}")
 
 
 def selftest():
@@ -331,6 +358,18 @@ def selftest():
     assert new_hot([hi], []) == [hi] and new_hot([hi], [hi]) == []
     assert new_hot([hi], [b]) == [hi]  # 직전엔 경쟁률 없었음 → 새로 넘은 것
     assert alert_text(hi).startswith("라마바 1,023.50:1 (확약 12.3%)\n청약 11/23~11/24 · 삼성증권")
+    # 알림 계획: 라마바 청약 첫날 = 11/23
+    d0, d1 = date(2026, 11, 20), date(2026, 11, 23)
+    hi23 = dict(hi, status="청약중")  # 첫날엔 상태가 청약중
+    p = plan_alerts([hi], [b], "2026-11-19", d0, 19)  # 11/20 저녁: 새로 넘음 → 1번
+    assert len(p) == 1 and p[0][0].startswith("공모주 기관경쟁률") and "오늘 청약 시작" not in p[0][1]
+    assert plan_alerts([hi], [hi], "2026-11-20", d0, 19) == []  # 같은 날 다음 실행: 안 보냄
+    p = plan_alerts([hi23], [hi], "2026-11-22", d1, 7)  # 11/23 아침: 청약 당일 알림
+    assert len(p) == 1 and p[0][0] == "오늘 청약 시작: 라마바"
+    assert plan_alerts([hi23], [hi23], "2026-11-23", d1, 19) == []  # 11/23 저녁: 또 안 보냄
+    p = plan_alerts([hi23], [b], "2026-11-22", d1, 7)  # 첫날 아침에 처음 넘음: 합쳐서 1번
+    assert len(p) == 1 and "오늘 청약 시작!" in p[0][1]
+    assert len(plan_alerts([hi23], [hi23], None, d1, 8)) == 1  # 직전 값 못 받음: 오전이면 첫 실행으로
     print("selftest OK")
 
 
@@ -348,6 +387,6 @@ if __name__ == "__main__":
     out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"저장 완료: {out.name} ({data['updated']}, {len(items)}개)")
     try:
-        notify(items)
+        notify(items, datetime.now(KST))
     except Exception as e:  # 알림이 실패해도 사이트 업데이트는 계속
         print(f"⚠️ 알림 실패: {e}")
