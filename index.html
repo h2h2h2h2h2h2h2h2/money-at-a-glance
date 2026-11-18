@@ -37,6 +37,14 @@
 
   h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; margin: 44px 0 14px; }
   .pane > h2:first-child { margin-top: 28px; }
+  /* 묶음 제목 + 오른쪽에 반영 시각 */
+  .ghead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 44px 0 14px; }
+  .pane > .ghead:first-child { margin-top: 28px; }
+  .ghead h2 { margin: 0; }
+  .when { color: var(--faint); font-size: 13px; font-weight: 600; }
+  .when.live { color: var(--rise); }
+  .when.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rise); margin-right: 6px; vertical-align: 1px; animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .card { background: var(--section); border-radius: 20px; padding: 22px 24px; }
   .label { color: var(--ink2); font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -95,7 +103,7 @@
 <main>
   <header>
     <h1>재테크 한눈에 보기</h1>
-    <span class="updated" id="updated"></span>
+    <span class="updated">코인은 실시간 · 나머지는 하루 2번 (아침 7:30, 저녁 7시)</span>
   </header>
   <nav class="tabs">
     <button data-tab="market">증시 지표</button>
@@ -105,7 +113,8 @@
   <section class="pane" id="ipo"></section>
   <footer>
     투자 권유가 아니에요. 참고용 정보이고, 투자 판단과 책임은 본인에게 있어요.<br>
-    데이터: 야후 파이낸스 · FRED(미국 세인트루이스 연준) · CNN · 38커뮤니케이션. 하루 두 번 자동 업데이트.
+    데이터: 야후 파이낸스 · FRED(미국 세인트루이스 연준) · CNN · 38커뮤니케이션 · 바이낸스(코인 실시간).<br>
+    코인만 실시간이고, 나머지는 하루 두 번(아침 7:30, 저녁 7시) 자동 업데이트예요. 카드 아래 날짜는 그 값이 언제 기준인지 보여줘요.
   </footer>
 </main>
 <script>
@@ -140,15 +149,20 @@ const fmtChg = q => sign(q.chg, 2) + ({ "%p": "%p", "점": "점" }[q.unit] ?? "%
 const dir = v => v > 0 ? "up" : v < 0 ? "down" : "flat";
 const md = d => d.slice(5).replace("-", "/");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const updated = {};
-const showUpdated = () => document.getElementById("updated").textContent =
-  Object.values(updated).filter(Boolean).sort().pop()?.concat(" 업데이트") ?? "";
+// "2026-11-18 18:24" → "11/18 18:24"
+const short = s => md(s.slice(0, 10)) + s.slice(10);
+// 반영 시각 안내 (실시간이 아닌 것들)
+const twice = upd => `하루 2번 업데이트 · 마지막 ${short(upd)}`;
+const ghead = (title, when, cls = "", id = "") =>
+  `<div class="ghead"><h2>${title}</h2><span class="when ${cls}"${id ? ` id="${id}"` : ""}>${when}</span></div>`;
+// 카드 아래 날짜: 공포탐욕지수는 장중에도 바뀌는 점수라 '기준', 나머지는 그날 '종가'
+const asOf = q => md(q.date) + (q.unit === "점" ? " 기준" : " 종가");
 
 // ───── 탭 1. 증시 지표
 function renderMarket(data) {
-  updated.market = data.updated; showUpdated();
   const n = Object.values(data.low).filter(x => x.state !== "calm").length;
-  let html = `<h2>S&amp;P500 저점 판독</h2>
+  const spx = data.quotes.find(q => q.name === "S&P500");
+  let html = ghead("S&amp;P500 저점 판독", (spx ? md(spx.date) + " 종가 기준 · " : "") + "하루 2번 업데이트") + `
     <p class="summary">3개 중 <b>${n}개</b> 신호${n ? "" : " · 지금은 평온해요"}</p>
     <div class="grid" style="margin-top:16px">`;
   for (const [k, x] of Object.entries(data.low)) {
@@ -174,20 +188,76 @@ function renderMarket(data) {
       <p class="src">S&amp;P500 1990~2025 하락장 10번 검증. 과거 결과가 앞으로도 같다는 보장은 없어요.</p>
     </div>`;
   for (const g of [...new Set(data.quotes.map(q => q.group))]) {
-    html += `<h2>${esc(g)}</h2><div class="grid">`;
+    html += g === "코인" ? ghead("코인", "실시간 연결 중…", "", "coin-when")
+      : ghead(esc(g), twice(data.updated));
+    html += `<div class="grid">`;
     for (const q of data.quotes.filter(q => q.group === g)) {
       const warn = q.note && /공포|역전/.test(q.note) ? "warn" : "";
-      html += `<div class="card">
+      html += `<div class="card" data-name="${esc(q.name)}">
         <div class="label">${esc(q.name)}${q.note ? `<span class="badge ${warn}">${esc(q.note)}</span>` : ""}</div>
         <div class="value">${fmtValue(q)}</div>
         <div class="chg ${dir(q.chg)}">${fmtChg(q)}</div>
         ${q.desc ? `<div class="desc">${esc(q.desc)}</div>` : ""}
-        <div class="date">${md(q.date)} 기준</div></div>`;
+        <div class="date">${asOf(q)}</div></div>`;
     }
     html += `</div>`;
   }
   document.getElementById("market").innerHTML = html;
+  startLive();
 }
+
+// ───── 코인 실시간 (브라우저가 바이낸스에서 바로 받음. 열쇠·서버 필요 없음)
+// 바이낸스가 막히면(미국 등) 코인게코로, 둘 다 안 되면 하루 2번 값 그대로
+const COINS = { "비트코인": ["BTCUSDT", "bitcoin"], "이더리움": ["ETHUSDT", "ethereum"], "솔라나": ["SOLUSDT", "solana"] };
+const LIVE_SEC = 10;
+let liveTimer = null;
+
+async function coinPrices() {
+  try {
+    const syms = JSON.stringify(Object.values(COINS).map(c => c[0]));
+    const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(syms)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const by = Object.fromEntries((await r.json()).map(t => [t.symbol, t]));
+    return Object.fromEntries(Object.entries(COINS).map(([name, [b]]) =>
+      [name, { value: +by[b].lastPrice, chg: +by[b].priceChangePercent }]));
+  } catch {
+    const ids = Object.values(COINS).map(c => c[1]).join(",");
+    const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    return Object.fromEntries(Object.entries(COINS).map(([name, [, g]]) =>
+      [name, { value: j[g].usd, chg: j[g].usd_24h_change }]));
+  }
+}
+
+async function tickCoins() {
+  const when = document.getElementById("coin-when");
+  try {
+    const p = await coinPrices();
+    const t = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    for (const [name, x] of Object.entries(p)) {
+      const card = document.querySelector(`.card[data-name="${name}"]`);
+      if (!card) continue;
+      card.querySelector(".value").textContent = "$" + num(x.value, 2);
+      const c = card.querySelector(".chg");
+      c.className = "chg " + dir(x.chg);
+      c.textContent = sign(x.chg, 2) + "%";
+      card.querySelector(".date").textContent = "24시간 대비 · " + t;
+    }
+    if (when) { when.className = "when live"; when.textContent = `실시간 · ${LIVE_SEC}초마다`; }
+  } catch {
+    if (when) { when.className = "when"; when.textContent = "실시간 연결 안 됨 · 하루 2번 값"; }
+  }
+}
+
+// 탭을 안 보고 있을 땐 멈춰서 괜히 계속 부르지 않게
+function startLive() {
+  clearInterval(liveTimer);
+  if (document.hidden) return;
+  tickCoins();
+  liveTimer = setInterval(tickCoins, LIVE_SEC * 1000);
+}
+document.addEventListener("visibilitychange", () => document.hidden ? clearInterval(liveTimer) : startLive());
 
 // ───── 탭 2. 공모주
 function ipoCard(x) {
@@ -216,12 +286,11 @@ function ipoCard(x) {
 }
 
 function renderIpo(data) {
-  updated.ipo = data.updated; showUpdated();
   const sections = [["청약 중", "청약중"], ["다가오는 청약", "청약예정"], ["최근 마감 (일주일)", "청약마감"]];
   let html = "";
   for (const [title, st] of sections) {
     const list = data.items.filter(x => x.status === st);
-    html += `<h2>${title}</h2>`;
+    html += st === "청약중" ? ghead(title, twice(data.updated)) : `<h2>${title}</h2>`;
     html += list.length ? `<div class="ipo">${list.map(ipoCard).join("")}</div>`
       : `<div class="empty">${st === "청약중" ? "지금 청약 중인 공모주는 없어요." : "없어요."}</div>`;
   }
