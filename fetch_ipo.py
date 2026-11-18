@@ -7,11 +7,16 @@
 출처: 38커뮤니케이션 (http://www.38.co.kr). https는 사이트 보안설정이 오래돼서 접속이 막힘.
 법적고지가 허락 없는 재배포를 막음 → 혼자 볼 때만 이 출처 사용, 같이 보게 되면 DART로 교체.
 
+폰 알림: 청약 예정·청약 중인 공모주의 기관경쟁률이 800:1을 새로 넘으면 ntfy로 알림 (08 폰알림과 같은 방식).
+  '새로'인지는 지금 사이트에 올라가 있는 ipo.json(직전 값)과 비교해서 판단 → 같은 종목은 한 번만 알림.
+
 사용법:
-  python fetch_ipo.py         # ipo.json 새로 쓰기
+  python fetch_ipo.py         # ipo.json 새로 쓰기 (+ NTFY_TOPIC 있으면 알림)
   python fetch_ipo.py --test  # 계산 로직 점검만
 """
+import base64
 import json
+import os
 import re
 import sys
 import time
@@ -27,6 +32,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 MIN_SHARES = 10  # 균등배정 최소 청약 주식 수 (보통 10주. 증권사마다 다를 수 있음)
 DEPOSIT = 0.5  # 청약 증거금률 50%
 KEEP_PAST_DAYS = 7  # 청약 끝나고 일주일까지는 '최근 마감'으로 보여줌
+ALERT_RATIO = 800  # 기관경쟁률이 이 값보다 높으면 폰 알림
+SITE = "https://hj-money-at-a-glance.netlify.app"
 
 
 # ───────────── [가져오기] 38커뮤니케이션 ─────────────
@@ -222,6 +229,70 @@ def build(raw, today):
     return items
 
 
+# ───────────── [폰 알림] ─────────────
+
+def hot(items):
+    """청약 예정·청약 중이면서 기관경쟁률이 기준보다 높은 것들"""
+    return [x for x in items if x["status"] in ("청약예정", "청약중") and (x["inst_ratio"] or 0) > ALERT_RATIO]
+
+
+def new_hot(items, prev_items):
+    """이번에 새로 기준을 넘은 것만 (직전 값에서 이미 넘었던 종목은 빼서 같은 알림 반복 방지)"""
+    seen = {(x["name"], x["start"]) for x in hot(prev_items)}
+    return [x for x in hot(items) if (x["name"], x["start"]) not in seen]
+
+
+def alert_text(x):
+    md = lambda d: f"{int(d[5:7])}/{int(d[8:10])}"
+    price = f"{x['fixed']:,}원" if x["fixed"] else f"희망 {x['band_low']:,}~{x['band_high']:,}원"
+    lines = [
+        f"{x['name']} {x['inst_ratio']:,.2f}:1" + (f" (확약 {x['lockup']})" if x["lockup"] else ""),
+        f"청약 {md(x['start'])}~{md(x['end'])} · {', '.join(x['brokers'])}",
+        f"공모가 {price} · 최소 {x['min_amount']:,}원" if x["min_amount"] else f"공모가 {price}",
+    ]
+    return "\n".join(lines)
+
+
+def prev_items():
+    """지금 사이트에 올라가 있는 ipo.json = 직전 값. 못 받으면 빈 목록(→ 알림이 한 번 겹칠 수는 있음)"""
+    try:
+        req = urllib.request.Request(f"{SITE}/ipo.json", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode("utf-8"))["items"]
+    except Exception as e:
+        print(f"⚠️ 직전 ipo.json 못 받음: {e}")
+        return []
+
+
+def send(topic, title, body):
+    req = urllib.request.Request(
+        f"https://ntfy.sh/{topic}",
+        data=body.encode("utf-8"),
+        headers={
+            # HTTP 헤더는 한글을 못 받아서, ntfy가 지원하는 RFC2047 방식으로 감쌈 (08 alert.py와 같음)
+            "Title": "=?UTF-8?B?" + base64.b64encode(title.encode()).decode() + "?=",
+            "Priority": "high",
+            "Tags": "moneybag",
+            "Click": f"{SITE}/#ipo",  # 알림 누르면 사이트 공모주 탭으로
+        },
+    )
+    urllib.request.urlopen(req, timeout=20).read()
+
+
+def notify(items):
+    topic = os.environ.get("NTFY_TOPIC")
+    if not topic:
+        print("NTFY_TOPIC 없음 → 알림 건너뜀")
+        return
+    fresh = new_hot(items, prev_items())
+    if not fresh:
+        print(f"기관경쟁률 {ALERT_RATIO}:1 새로 넘은 공모주 없음")
+        return
+    title = f"공모주 기관경쟁률 {ALERT_RATIO}:1 넘음 ({len(fresh)}개)"
+    send(topic, title, "\n\n".join(alert_text(x) for x in fresh))
+    print(f"→ 알림 보냄: {', '.join(x['name'] for x in fresh)}")
+
+
 def selftest():
     t = date(2026, 11, 18)
     assert parse_period("2026.11.27~11.30", 2026) == (date(2026, 11, 27), date(2026, 11, 30))
@@ -252,6 +323,14 @@ def selftest():
     d = parse_detail("<table><tr><td>시장구분</td><td>코스닥</td><td>종목코드</td><td>1</td></tr>"
                      "<tr><td>업종</td><td>식품 제조업</td></tr></table>")
     assert d == {"market": "코스닥", "industry": "식품 제조업"}
+    # 폰 알림: 800 '초과'만, 마감된 건 제외, 직전에 이미 넘었던 건 다시 안 보냄
+    hi = dict(b, inst_ratio=1023.5, lockup="12.3%")
+    eq = dict(b, name="딱800", inst_ratio=800.0)
+    done = dict(c, inst_ratio=1500.0)
+    assert [x["name"] for x in hot([a, hi, eq, done])] == ["라마바"]
+    assert new_hot([hi], []) == [hi] and new_hot([hi], [hi]) == []
+    assert new_hot([hi], [b]) == [hi]  # 직전엔 경쟁률 없었음 → 새로 넘은 것
+    assert alert_text(hi).startswith("라마바 1,023.50:1 (확약 12.3%)\n청약 11/23~11/24 · 삼성증권")
     print("selftest OK")
 
 
@@ -268,3 +347,7 @@ if __name__ == "__main__":
             "source_url": f"{BASE}/html/fund/index.htm?o=k", "items": items}
     out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"저장 완료: {out.name} ({data['updated']}, {len(items)}개)")
+    try:
+        notify(items)
+    except Exception as e:  # 알림이 실패해도 사이트 업데이트는 계속
+        print(f"⚠️ 알림 실패: {e}")
