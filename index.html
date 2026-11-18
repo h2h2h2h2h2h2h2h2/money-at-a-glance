@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>흐이 증시 대시보드</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%231b64da'/><path d='M3 11l3-3 2 2 5-5' stroke='white' stroke-width='1.8' fill='none'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* 색·글자 규칙은 01-포트폴리오-대시보드/DESIGN.md (토스식 다크) 그대로 */
+  :root {
+    --canvas: #17171c; --section: #212128; --track: #2e2e37;
+    --ink: #ececf0; --ink2: #c3c6cf; --dim: #a2a6b0; --faint: #8e929c;
+    --blue: #4c94ff; --rise: #ff6670; --fall: #5ba0ff;
+    --amber-wash: #3a2e14; --amber-ink: #ffc861;
+    --red-wash: #3d1a1e;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--canvas); color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
+    font-size: 15px; line-height: 1.55; letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 40px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+  .updated { color: var(--dim); font-size: 13px; font-weight: 600; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; margin: 48px 0 16px; }
+  h2:first-of-type { margin-top: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--section); border-radius: 20px; padding: 22px 24px; }
+  .label { color: var(--ink2); font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .value { font-size: 30px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; margin-top: 8px; }
+  .chg { font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .date { color: var(--faint); font-size: 12px; font-weight: 600; margin-top: 10px; }
+  .up { color: var(--rise); } .down { color: var(--fall); } .flat { color: var(--dim); }
+  .rule { color: var(--faint); font-size: 12px; font-weight: 600; margin-top: 10px; }
+  .badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--track); color: var(--ink2); white-space: nowrap; }
+  .badge.signal { background: var(--amber-wash); color: var(--amber-ink); }
+  .badge.strong { background: var(--red-wash); color: var(--rise); }
+  .summary { font-size: 17px; font-weight: 700; color: var(--ink2); margin-top: 6px; }
+  .summary b { color: var(--ink); }
+  .error { background: var(--section); border-radius: 20px; padding: 24px; margin-top: 32px; color: var(--ink2); }
+  @media (max-width: 760px) {
+    main { padding: 20px 16px 48px; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { padding: 18px; }
+    .value { font-size: 22px; }
+    .label { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>증시 대시보드</h1>
+    <span class="updated" id="updated"></span>
+  </header>
+  <div id="app"></div>
+</main>
+<script>
+// 판정 기준 설명 — fetch.py RULES와 같은 값 (기준 바꾸면 여기 글자도 같이)
+const LOW = {
+  "VIX":   { title: "VIX 공포지수",    fmt: v => v.toFixed(1),        rule: "36 이상 신호 · 60 이상 강한 신호" },
+  "이격도": { title: "200일선 이격도", fmt: v => sign(v, 1) + "%",     rule: "-8% 이하 신호 · -24% 이하 강한 신호" },
+  "RSI":   { title: "RSI(14)",        fmt: v => v.toFixed(1),        rule: "30 이하 신호 · 22 미만 강한 신호" },
+};
+const STATE = { calm: "평온", signal: "저점 신호", strong: "강한 신호" };
+
+const sign = (v, d) => (v > 0 ? "+" : "") + v.toFixed(d);
+const num = (v, d) => v.toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtValue = q => ({ "%p": num(q.value, 2) + "%", "원": num(q.value, 2) + "원", "$": "$" + num(q.value, 2) }[q.unit] ?? num(q.value, 2));
+const fmtChg = q => sign(q.chg, 2) + (q.unit === "%p" ? "%p" : "%");
+const dir = v => v > 0 ? "up" : v < 0 ? "down" : "flat";
+const md = d => d.slice(5).replace("-", "/");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function render(data) {
+  document.getElementById("updated").textContent = data.updated + " 업데이트";
+  const n = Object.values(data.low).filter(x => x.state !== "calm").length;
+  let html = `<h2>S&amp;P500 저점 신호</h2>
+    <p class="summary">3개 중 <b>${n}개</b> 신호 ${n ? "" : "· 지금은 평온해요"}</p>
+    <div class="grid" style="margin-top:16px">`;
+  for (const [k, x] of Object.entries(data.low)) {
+    const L = LOW[k];
+    html += `<div class="card">
+      <div class="label">${L.title}<span class="badge ${x.state}">${STATE[x.state]}</span></div>
+      <div class="value">${L.fmt(x.value)}</div>
+      <div class="rule">${L.rule}</div></div>`;
+  }
+  html += `</div>`;
+  for (const g of [...new Set(data.quotes.map(q => q.group))]) {
+    html += `<h2>${esc(g)}</h2><div class="grid">`;
+    for (const q of data.quotes.filter(q => q.group === g)) {
+      html += `<div class="card">
+        <div class="label">${esc(q.name)}</div>
+        <div class="value">${fmtValue(q)}</div>
+        <div class="chg ${dir(q.chg)}">${fmtChg(q)}</div>
+        <div class="date">${md(q.date)} 기준</div></div>`;
+    }
+    html += `</div>`;
+  }
+  document.getElementById("app").innerHTML = html;
+}
+
+// cache: "no-store" — 브라우저가 어제 data.json을 기억해서 보여주는 것 방지
+fetch("data.json", { cache: "no-store" })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(render)
+  .catch(() => {
+    document.getElementById("app").innerHTML =
+      `<div class="error">데이터를 못 불러왔어요. 잠시 후 새로고침해 주세요.</div>`;
+  });
+</script>
+</body>
+</html>

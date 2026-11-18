@@ -1,0 +1,23 @@
+name: 증시 대시보드 업데이트
+on:
+  schedule:
+    # 22:30 UTC = 한국 화~토 아침 7:30 (미국장 마감 후). GitHub 사정으로 몇십 분 늦을 수 있음
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch: # GitHub 화면에서 수동 실행 버튼
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance
+      - run: python fetch.py --test
+      - run: python fetch.py # 실패하면 여기서 멈춰서 배포 안 함 → 사이트는 어제 값 유지
+      # 숨김파일(.github 등)은 netlify가 알아서 빼고 올림
+      - run: npx -y netlify-cli deploy --prod --dir . --no-build
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
