@@ -85,10 +85,16 @@ def low_signals(spx, vix):
     return {k: {"value": v, "state": judge(k, v)} for k, v in vals.items()}
 
 
-def get(url, headers=None):
+def get(url, headers=None, tries=2):
+    """인터넷에서 글자 받아오기. 느린 곳이 있어서 한 번 실패하면 한 번 더 해봄"""
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8")
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8")
+        except Exception:
+            if i == tries - 1:
+                raise
 
 
 def parse_fred(text, unit):
@@ -111,9 +117,11 @@ def parse_fear_greed(text):
 def extras():
     """야후 말고 다른 곳에서 받는 것들. 하나 실패해도 나머지는 계속."""
     out = []
+    # 전체 기록(1976년~)을 받으면 파일이 커서 GitHub 서버에서 시간 초과 → 최근 두 달치만 받음
+    since = (datetime.now(KST) - timedelta(days=60)).strftime("%Y-%m-%d")
     for group, name, sid, unit, desc in FRED:
         try:
-            q = parse_fred(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"), unit)
+            q = parse_fred(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={since}"), unit)
             out.append({"group": group, "name": name, "unit": unit, "desc": desc, **q})
         except Exception as e:
             print(f"⚠️ {name}(FRED {sid}) 실패: {e}")
