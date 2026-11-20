@@ -24,7 +24,7 @@ jobs:
       - run: python fetch_ipo.py
         continue-on-error: true
         env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }} # 기관경쟁률 800:1 넘으면 폰 알림 (08과 같은 토픽)
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }} # 기관경쟁률 500:1 넘으면 폰 알림 (08과 같은 토픽)
       # 숨김파일(.github 등)은 netlify가 알아서 빼고 올림
       - run: npx -y netlify-cli deploy --prod --dir . --no-build
         env:
