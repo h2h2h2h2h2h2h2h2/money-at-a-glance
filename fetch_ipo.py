@@ -7,7 +7,7 @@
 출처: 38커뮤니케이션 (http://www.38.co.kr). https는 사이트 보안설정이 오래돼서 접속이 막힘.
 법적고지가 허락 없는 재배포를 막음 → 혼자 볼 때만 이 출처 사용, 같이 보게 되면 DART로 교체.
 
-폰 알림 (ntfy, 08 폰알림과 같은 채널) — 기관경쟁률 800:1 넘는 공모주에 대해 두 번:
+폰 알림 (ntfy, 08 폰알림과 같은 채널) — 기관경쟁률 ALERT_RATIO(500:1) 넘는 공모주에 대해 두 번:
   1) 새로 넘었을 때 한 번 ('새로'는 지금 사이트에 올라가 있는 ipo.json = 직전 값과 비교)
   2) 청약 첫날 아침에 한 번 더 (그날 첫 실행 = 아침 7:30 업데이트에서만)
 
@@ -33,7 +33,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 MIN_SHARES = 10  # 균등배정 최소 청약 주식 수 (보통 10주. 증권사마다 다를 수 있음)
 DEPOSIT = 0.5  # 청약 증거금률 50%
 KEEP_PAST_DAYS = 7  # 청약 끝나고 일주일까지는 '최근 마감'으로 보여줌
-ALERT_RATIO = 800  # 기관경쟁률이 이 값보다 높으면 폰 알림
+ALERT_RATIO = 500  # 기관경쟁률이 이 값보다 높으면 폰 알림 (11-18: 800 → 500)
 SITE = "https://hj-money-at-a-glance.netlify.app"
 
 
@@ -268,7 +268,7 @@ def prev_snapshot():
 
 
 def starts_today(items, today, first_run):
-    """오늘이 청약 첫날인 800:1 초과 공모주. 하루 2번 도니까 '오늘 첫 실행'에서만 보냄"""
+    """오늘이 청약 첫날인 기준 초과 공모주. 하루 2번 도니까 '오늘 첫 실행'에서만 보냄"""
     if not first_run:
         return []
     return [x for x in hot(items) if x["start"] == today.isoformat()]
@@ -350,9 +350,9 @@ def selftest():
     d = parse_detail("<table><tr><td>시장구분</td><td>코스닥</td><td>종목코드</td><td>1</td></tr>"
                      "<tr><td>업종</td><td>식품 제조업</td></tr></table>")
     assert d == {"market": "코스닥", "industry": "식품 제조업"}
-    # 폰 알림: 800 '초과'만, 마감된 건 제외, 직전에 이미 넘었던 건 다시 안 보냄
+    # 폰 알림: 기준 '초과'만 (딱 기준값은 안 보냄), 마감된 건 제외, 직전에 이미 넘었던 건 다시 안 보냄
     hi = dict(b, inst_ratio=1023.5, lockup="12.3%")
-    eq = dict(b, name="딱800", inst_ratio=800.0)
+    eq = dict(b, name="딱기준", inst_ratio=float(ALERT_RATIO))
     done = dict(c, inst_ratio=1500.0)
     assert [x["name"] for x in hot([a, hi, eq, done])] == ["라마바"]
     assert new_hot([hi], []) == [hi] and new_hot([hi], [hi]) == []
