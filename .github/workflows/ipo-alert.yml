@@ -1,0 +1,20 @@
+name: 공모주 청약 당일 알림
+on:
+  schedule:
+    # 02:00 UTC 월~금 = 한국 월~금 오전 11시 (청약 받는 시간, 보통 10시~16시)
+    # GitHub 사정으로 몇십 분 늦을 수 있음
+    - cron: "0 2 * * 1-5"
+  workflow_dispatch: # GitHub 화면에서 수동 실행 버튼
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # 사이트에 올라가 있는 ipo.json만 읽어서 알림 → 설치할 것도, 배포할 것도 없음 (몇 초면 끝)
+      - run: python fetch_ipo.py --today-alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
