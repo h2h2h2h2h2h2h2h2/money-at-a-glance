@@ -8,6 +8,10 @@ on:
     # GitHub 사정으로 몇십 분 늦을 수 있음
   workflow_dispatch: # GitHub 화면에서 수동 실행 버튼
 
+# 새 데이터를 저장소에 다시 저장하려면 쓰기 권한 필요
+permissions:
+  contents: write
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -25,6 +29,12 @@ jobs:
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }} # 기관경쟁률 500:1 넘으면 폰 알림 (08과 같은 토픽)
+      # 새 데이터를 저장소에도 저장 → 다음 실행의 '직전 값'(중복 알림 방지). 배포가 막혀도 데이터는 남음
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data.json ipo.json
+          git diff --cached --quiet || (git commit -m "데이터 업데이트 $(TZ=Asia/Seoul date '+%m-%d %H:%M')" && git push)
       # 숨김파일(.github 등)은 netlify가 알아서 빼고 올림
       - run: npx -y netlify-cli deploy --prod --dir . --no-build
         env:
