@@ -256,15 +256,14 @@ def alert_text(x):
 
 
 def prev_snapshot():
-    """지금 사이트에 올라가 있는 ipo.json = 직전 값 → (공모주 목록, 업데이트 날짜 'YYYY-MM-DD').
-    못 받으면 ([], None) (→ 알림이 한 번 겹칠 수는 있음)"""
+    """직전 값 = 저장소에 저장돼 있는 ipo.json → (공모주 목록, 업데이트 날짜 'YYYY-MM-DD').
+    매 실행 끝에 GitHub 저장소에 다시 저장됨(update.yml). 사이트 배포가 막혀도 중복 알림 안 나게
+    (11-26: Netlify 배포가 막혔을 때 사이트 쪽 값이 멈춰서, 같은 알림이 반복될 위험이 있었음)"""
     try:
-        req = urllib.request.Request(f"{SITE}/ipo.json", headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            j = json.loads(r.read().decode("utf-8"))
+        j = json.loads(Path(__file__).with_name("ipo.json").read_text(encoding="utf-8"))
         return j["items"], j["updated"][:10]
     except Exception as e:
-        print(f"⚠️ 직전 ipo.json 못 받음: {e}")
+        print(f"⚠️ 직전 ipo.json 못 읽음: {e}")
         return [], None
 
 
@@ -374,19 +373,19 @@ if __name__ == "__main__":
         sys.exit()
     today = datetime.now(KST).date()
     if "--today-alert" in sys.argv:
-        site_items, _ = prev_snapshot()  # 38을 다시 안 긁고, 어제 저녁·오늘 아침에 올린 값 사용
+        site_items, _ = prev_snapshot()  # 38을 다시 안 긁고, 저장소에 있는 오늘 아침 값 사용
         notify(today_alerts(site_items, today), f"오늘({today}) 청약 시작하는 {ALERT_RATIO}:1 초과 공모주 없음")
         sys.exit()
     items = build(fetch_38(today), today)
     if not items:
         sys.exit("공모주를 하나도 못 받음 — 기존 ipo.json 유지")  # 38 막힘·구조 변경 등. 빈 화면 방지
+    prev, _ = prev_snapshot()  # 덮어쓰기 전에 직전 값 읽어두기
     out = Path(__file__).with_name("ipo.json")
     data = {"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "source": "38커뮤니케이션",
             "source_url": f"{BASE}/html/fund/index.htm?o=k", "items": items}
     out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"저장 완료: {out.name} ({data['updated']}, {len(items)}개)")
     try:
-        prev, _ = prev_snapshot()
         notify(fresh_alerts(items, prev, today), f"기관경쟁률 {ALERT_RATIO}:1 새로 넘은 공모주 없음")
     except Exception as e:  # 알림이 실패해도 사이트 업데이트는 계속
         print(f"⚠️ 알림 실패: {e}")
