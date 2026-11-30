@@ -88,7 +88,36 @@
   .empty, .error { background: var(--section); border-radius: 20px; padding: 24px; color: var(--ink2); }
   footer { color: var(--faint); font-size: 12px; margin-top: 56px; line-height: 1.7; }
 
-  @media (max-width: 900px) { .facts { grid-template-columns: repeat(3, 1fr); } }
+  /* 카드 관리 */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stats .value { font-size: 24px; }
+  .linkbtn { background: none; border: 0; color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
+  .ipo-head .linkbtn { margin-left: auto; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: var(--track); color: var(--ink); }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.danger { color: var(--rise); }
+  .cform { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 16px; margin-top: 16px; }
+  .cform .sec { grid-column: 1 / -1; color: var(--ink2); font-size: 13px; font-weight: 700; margin-top: 8px; }
+  .cform label { display: flex; flex-direction: column; gap: 6px; color: var(--faint); font-size: 12px; font-weight: 600; }
+  .cform label.wide { grid-column: 1 / -1; }
+  .cform label.chk { flex-direction: row; align-items: center; gap: 8px; color: var(--ink2); font-size: 14px; align-self: end; padding-bottom: 10px; }
+  .cform input:not([type=checkbox]), .cform select, .cform textarea, .rule-in {
+    background: var(--track); color: var(--ink); border: 0; border-radius: 10px; padding: 10px 12px;
+    font: inherit; font-size: 15px; color-scheme: dark; width: 100%; }
+  .cform textarea { min-height: 60px; resize: vertical; }
+  .cform input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--blue); }
+  .rule-in { width: 64px; padding: 6px 8px; text-align: right; }
+  .memo { color: var(--faint); font-size: 12px; margin-top: 10px; white-space: pre-wrap; }
+  .nw { white-space: nowrap; }
+  .guide td.num { white-space: nowrap; }
+  .guide td + td, .guide th + th { padding-left: 10px; }
+  @media (max-width: 760px) {
+    .hide-m { display: none; } .guide table { font-size: 13px; }
+    .guide td.num { white-space: normal; } .rule-in { width: 46px; padding: 6px; }
+  }
+
+  @media (max-width: 900px) { .facts { grid-template-columns: repeat(3, 1fr); } .stats, .cform { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 760px) {
     main { padding: 20px 16px 48px; }
     .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -108,9 +137,12 @@
   <nav class="tabs">
     <button data-tab="market">증시 지표</button>
     <button data-tab="ipo">공모주</button>
+    <button data-tab="cards">카드 관리</button>
   </nav>
   <section class="pane" id="market"></section>
   <section class="pane" id="ipo"></section>
+  <section class="pane" id="cards"></section>
+  <input type="file" id="card-import" accept="application/json,.json" hidden>
   <footer>
     투자 권유가 아니에요. 참고용 정보이고, 투자 판단과 책임은 본인에게 있어요.<br>
     데이터: 야후 파이낸스 · FRED(미국 세인트루이스 연준) · CNN · 38커뮤니케이션 · 바이낸스(코인 실시간).<br>
@@ -300,13 +332,221 @@ function renderIpo(data) {
   document.getElementById("ipo").innerHTML = html;
 }
 
+// ───── 탭 3. 카드 관리
+// 흐이가 직접 입력하는 기록. 이 브라우저(localStorage)에만 저장 → 사이트 파일·GitHub엔 안 올라감
+// (사이트 주소는 공개라, 개인 카드 기록을 사이트에 올리면 누구나 볼 수 있어서)
+const CARD_KEY = "hj-cards-v1", RULE_KEY = "hj-card-rules-v1";
+const ISSUERS = ["신한카드", "삼성카드", "현대카드", "KB국민카드", "롯데카드", "하나카드", "우리카드",
+  "BC카드", "NH농협카드", "IBK기업은행", "씨티카드", "기타"];
+// 카드사별 '해지·탈회 후 몇 개월 지나야 신규 대상' 기본값. 이벤트마다 6개월~1년이라 표에서 카드사별로 고칠 수 있음
+const DEFAULT_RULE = 6;
+let editingId = null, formOpen = false;
+
+const cardsLoad = () => JSON.parse(localStorage.getItem(CARD_KEY) || "[]");
+const cardsSave = c => localStorage.setItem(CARD_KEY, JSON.stringify(c));
+const rulesLoad = () => JSON.parse(localStorage.getItem(RULE_KEY) || "{}");
+const rulesSave = r => localStorage.setItem(RULE_KEY, JSON.stringify(r));
+const pad = n => String(n).padStart(2, "0");
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayISO = () => isoOf(new Date());
+const addMonths = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return isoOf(new Date(y, m - 1 + n, d || 1)); };
+const ddays = iso => Math.round((new Date(iso + "T00:00") - new Date(todayISO() + "T00:00")) / 864e5);
+const fmtD = iso => iso ? iso.replaceAll("-", ".") : "-";
+const sum = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+// 페이백 받고 나서 유지해야 하는 날 (예: 현대카드는 혜택 받은 달부터 13개월 안에 해지하면 회수)
+const keepUntil = c => c.paybackGot && c.paybackDate && c.keepMonths ? addMonths(c.paybackDate, Number(c.keepMonths)) : null;
+
+// 입력 칸: [이름, 라벨, 종류, 예시 글자]. "#"으로 시작하면 묶음 제목
+const CARD_FIELDS = [
+  ["#", "기본"],
+  ["issuer", "카드사", "issuer"],
+  ["name", "카드명", "text", "예: 현대카드 Z everyday"],
+  ["issued", "발급년월", "month"],
+  ["route", "발급 경로", "text", "카드사 앱, 카드고릴라, 추천 링크…"],
+  ["purpose", "혜택·사용 목적", "textarea", "예: 신규 페이백용, 통신비 자동이체 할인"],
+  ["#", "페이백 이벤트"],
+  ["condAmount", "실적 조건 (원)", "number", "예: 100000"],
+  ["condDeadline", "실적 기한", "date"],
+  ["paybackPlan", "페이백 예정 금액 (원)", "number"],
+  ["paybackExpect", "페이백 예정 시기", "month"],
+  ["paybackGot", "페이백 받음", "check"],
+  ["paybackDate", "받은 날짜", "date"],
+  ["paybackAmount", "받은 금액 (원)", "number"],
+  ["keepMonths", "페이백 후 유지 기간 (개월)", "number", "예: 현대 13"],
+  ["#", "사용·해지"],
+  ["annualFee", "연회비 (원)", "number"],
+  ["lastUsed", "마지막 사용 날짜", "date"],
+  ["cancelDate", "해지 신청한 날짜", "date"],
+  ["withdrawn", "탈회까지 함", "check"],
+  ["feeRefund", "연회비 반환 받음", "check"],
+  ["memo", "메모", "textarea", "자동결제 연결, 이벤트 응모 여부, 이벤트 주소 등"],
+];
+
+function cardForm(c = {}) {
+  const f = CARD_FIELDS.map(([k, label, type, ph]) => {
+    if (k === "#") return `<div class="sec">${label}</div>`;
+    const v = c[k] ?? "";
+    if (type === "check") return `<label class="chk"><input type="checkbox" name="${k}" ${c[k] ? "checked" : ""}>${label}</label>`;
+    if (type === "issuer") return `<label>${label}<select name="${k}" required>${ISSUERS.map(i =>
+      `<option ${i === v ? "selected" : ""}>${i}</option>`).join("")}</select></label>`;
+    if (type === "textarea") return `<label class="wide">${label}<textarea name="${k}" placeholder="${ph ?? ""}">${esc(v)}</textarea></label>`;
+    const req = ["name", "issued"].includes(k) ? "required" : "";
+    return `<label>${label}<input type="${type}" name="${k}" value="${esc(v)}" placeholder="${ph ?? ""}" ${req}></label>`;
+  }).join("");
+  return `<div class="card" style="margin-top:16px"><h3 style="font-size:16px">${editingId ? "카드 수정" : "카드 추가"}</h3>
+    <form id="cform" class="cform">${f}
+      <div class="btns" style="grid-column:1/-1"><button class="btn primary" type="submit">저장</button>
+        <button class="btn" type="button" data-act="cancel">취소</button>
+        ${editingId ? `<button class="btn danger" type="button" data-act="del" style="margin-left:auto">삭제</button>` : ""}</div>
+    </form></div>`;
+}
+
+function cardItem(c, t) {
+  const keep = keepUntil(c), b = [];
+  if (c.cancelDate) b.push(`<span class="badge">${c.withdrawn ? "탈회" : "해지"} ${fmtD(c.cancelDate)}</span>`);
+  if (!c.cancelDate && !c.paybackGot) {
+    if (c.condDeadline) {
+      const d = ddays(c.condDeadline);
+      b.push(d >= 0 ? `<span class="badge ${d <= 14 ? "signal" : "info"}">실적 기한 ${d ? "D-" + d : "오늘"}</span>` : `<span class="badge">실적 기한 지남</span>`);
+    }
+    b.push(`<span class="badge info">페이백 대기</span>`);
+  }
+  if (!c.cancelDate && c.paybackGot)
+    b.push(keep && keep > t ? `<span class="badge">${fmtD(keep)}부터 해지 가능</span>` : `<span class="badge hot">해지 가능</span>`);
+  if (!c.cancelDate && c.lastUsed && ddays(c.lastUsed) <= -270) b.push(`<span class="badge signal">9개월 넘게 안 씀</span>`);
+  if (c.cancelDate && Number(c.annualFee) > 0 && !c.feeRefund) b.push(`<span class="badge signal">연회비 반환 확인</span>`);
+  const payback = c.paybackGot ? `${won(Number(c.paybackAmount) || null)}<small>${fmtD(c.paybackDate)} 받음</small>`
+    : c.paybackPlan ? `${won(Number(c.paybackPlan))}<small>${c.paybackExpect ? fmtD(c.paybackExpect) + " 예정" : "예정"}</small>` : "-";
+  const cancel = c.cancelDate ? `${fmtD(c.cancelDate)}<small>${c.withdrawn ? "탈회까지" : "해지 신청"}</small>`
+    : keep ? `${fmtD(keep)}<small>이날부터 해지 가능</small>` : "-";
+  return `<div class="card">
+    <div class="ipo-head"><b>${c.name.startsWith(c.issuer.replace(/카드|은행/, "").slice(0, 2)) ? "" : esc(c.issuer) + " "}${esc(c.name)}</b>${b.join("")}
+      <button class="linkbtn" data-act="edit" data-id="${c.id}">수정</button></div>
+    ${c.purpose ? `<div class="desc">${esc(c.purpose)}</div>` : ""}
+    <div class="facts">
+      <div><div class="k">발급</div><div class="v">${fmtD(c.issued)}${c.route ? `<small>${esc(c.route)}</small>` : ""}</div></div>
+      <div><div class="k">페이백</div><div class="v">${payback}</div></div>
+      <div><div class="k">실적 조건</div><div class="v">${c.condAmount ? won(Number(c.condAmount)) : "-"}${c.condDeadline ? `<small>${fmtD(c.condDeadline)}까지</small>` : ""}</div></div>
+      <div><div class="k">연회비</div><div class="v">${c.annualFee !== "" && c.annualFee != null ? won(Number(c.annualFee)) : "-"}${c.feeRefund ? "<small>반환 받음</small>" : ""}</div></div>
+      <div><div class="k">마지막 사용</div><div class="v">${fmtD(c.lastUsed)}</div></div>
+      <div><div class="k">${c.cancelDate ? "해지한 날" : "해지 가능일"}</div><div class="v">${cancel}</div></div>
+    </div>
+    ${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div>`;
+}
+
+// 카드사별 '다시 신규로 발급받을 수 있는 날' 표
+function issuerTable(cards, rules, t) {
+  const names = [...new Set(cards.map(c => c.issuer))].sort();
+  if (!names.length) return "";
+  const rows = names.map(n => {
+    const mine = cards.filter(c => c.issuer === n);
+    const holding = mine.filter(c => !c.cancelDate).length;
+    const lastCancel = mine.map(c => c.cancelDate).filter(Boolean).sort().pop();
+    const lastPay = mine.filter(c => c.paybackGot).map(c => c.paybackDate).filter(Boolean).sort().pop();
+    const rule = rules[n] ?? DEFAULT_RULE;
+    let next;
+    if (holding) next = `<span class="badge">${holding}장 보유 중</span>`;
+    else {
+      const day = addMonths(lastCancel, rule), d = ddays(day);
+      next = d <= 0 ? `<span class="badge hot">지금 신규 가능</span>` : `${fmtD(day)}부터 <span style="color:var(--faint)">D-${d}</span>`;
+    }
+    return `<tr><td class="nw">${esc(n)}</td><td>${fmtD(lastCancel)}</td><td class="hide-m">${fmtD(lastPay)}</td>
+      <td class="num"><input class="rule-in" type="number" min="0" max="36" data-issuer="${esc(n)}" value="${rule}"> 개월</td>
+      <td class="num">${next}</td></tr>`;
+  }).join("");
+  return `<div class="guide"><table>
+    <tr><th>카드사</th><th>마지막 해지</th><th class="hide-m">마지막 페이백</th><th class="num">신규 기준</th><th class="num">다시 신규</th></tr>${rows}</table>
+    <p class="src">신규 기준 = 해지·탈회 후 몇 개월 지나야 '신규 회원'인지. 이벤트마다 달라요 (예: 현대는 6개월이나 1년, 삼성은 탈회 후 6개월).
+      현대처럼 "12개월 안에 다른 이벤트 혜택 받으면 제외"도 있어서 마지막 페이백도 같이 보여줘요. 신청 전 이벤트 조건 확인!</p></div>`;
+}
+
+function renderCards() {
+  const cards = cardsLoad(), rules = rulesLoad(), t = todayISO(), year = t.slice(0, 4);
+  const active = cards.filter(c => !c.cancelDate).sort((a, b) => (b.issued || "").localeCompare(a.issued || ""));
+  const closed = cards.filter(c => c.cancelDate).sort((a, b) => b.cancelDate.localeCompare(a.cancelDate));
+  const waiting = active.filter(c => !c.paybackGot);
+  const got = cards.filter(c => c.paybackGot);
+  const canCancel = active.filter(c => c.paybackGot && !(keepUntil(c) > t));
+  const stat = (k, v, s) => `<div class="card"><div class="label">${k}</div><div class="value">${v}</div>${s ? `<div class="date">${s}</div>` : ""}</div>`;
+  let html = ghead("카드 관리", "이 기기에만 저장") + `<div class="stats">
+    ${stat("보유 중", active.length + "장", `지금까지 ${cards.length}장 기록`)}
+    ${stat("페이백 대기", waiting.length + "건", `예정 ${won(sum(waiting, c => c.paybackPlan))}`)}
+    ${stat(`${year}년 받은 페이백`, won(sum(got.filter(c => (c.paybackDate || "").startsWith(year)), c => c.paybackAmount)), `총 ${won(sum(got, c => c.paybackAmount))}`)}
+    ${stat("지금 해지 가능", canCancel.length + "장", "페이백 받고 유지 기간 끝난 카드")}
+  </div>
+  <div class="btns" style="margin-top:16px">
+    <button class="btn primary" data-act="add">+ 카드 추가</button>
+    <button class="btn" data-act="export">백업 파일 받기</button>
+    <button class="btn" data-act="import">백업 불러오기</button>
+  </div>`;
+  if (formOpen) html += cardForm(editingId ? cards.find(c => c.id === editingId) : {});
+  if (cards.length) html += `<h2>카드사별 다시 신규 가능한 날</h2>` + issuerTable(cards, rules, t);
+  html += `<h2>보유 중 (${active.length})</h2>` + (active.length ? `<div class="ipo">${active.map(c => cardItem(c, t)).join("")}</div>`
+    : `<div class="empty">${cards.length ? "지금 보유 중인 카드가 없어요." : "아직 기록이 없어요. '+ 카드 추가'로 시작해 보세요."}</div>`);
+  if (closed.length) html += `<h2>해지한 카드 (${closed.length})</h2><div class="ipo">${closed.map(c => cardItem(c, t)).join("")}</div>`;
+  html += `<p class="note">이 기록은 지금 브라우저에만 저장돼요. 사이트·서버에는 안 올라가고, 폰과 PC는 따로예요.
+    브라우저 기록을 지우면 같이 지워지니 가끔 '백업 파일 받기'를 해두세요. 카드번호는 적지 마세요.</p>`;
+  document.getElementById("cards").innerHTML = html;
+}
+
+function saveCardForm(form) {
+  const fd = new FormData(form), c = { id: editingId || Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+  for (const [k, , type] of CARD_FIELDS) {
+    if (k === "#") continue;
+    c[k] = type === "check" ? fd.has(k) : (fd.get(k) || "").trim();
+  }
+  const cards = cardsLoad().filter(x => x.id !== c.id);
+  cardsSave([...cards, c]);
+  editingId = null; formOpen = false;
+  renderCards();
+}
+
+function backupCards() {
+  const data = { app: "재테크 한눈에 보기 카드 관리", version: 1, saved: new Date().toISOString(), cards: cardsLoad(), rules: rulesLoad() };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  a.download = `카드관리-백업-${todayISO()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById("cards").addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === "add") { editingId = null; formOpen = true; renderCards(); document.getElementById("cform").scrollIntoView({ block: "center" }); }
+  if (act === "edit") { editingId = el.dataset.id; formOpen = true; renderCards(); document.getElementById("cform").scrollIntoView({ block: "center" }); }
+  if (act === "cancel") { editingId = null; formOpen = false; renderCards(); }
+  if (act === "del" && confirm("이 카드 기록을 지울까요?")) {
+    cardsSave(cardsLoad().filter(c => c.id !== editingId)); editingId = null; formOpen = false; renderCards();
+  }
+  if (act === "export") backupCards();
+  if (act === "import") document.getElementById("card-import").click();
+});
+document.getElementById("cards").addEventListener("submit", e => { e.preventDefault(); saveCardForm(e.target); });
+document.getElementById("cards").addEventListener("change", e => {
+  if (!e.target.classList.contains("rule-in")) return;
+  const r = rulesLoad(); r[e.target.dataset.issuer] = Math.max(0, Number(e.target.value) || 0); rulesSave(r); renderCards();
+});
+document.getElementById("card-import").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const j = JSON.parse(await file.text());
+    if (!Array.isArray(j.cards)) throw new Error();
+    if (!confirm(`백업의 카드 ${j.cards.length}장으로 바꿀까요? 지금 기록은 덮어써져요.`)) return;
+    cardsSave(j.cards); rulesSave(j.rules || {}); renderCards();
+  } catch { alert("백업 파일을 읽지 못했어요."); }
+});
+
 // ───── 탭 전환 (주소 끝 #ipo 로 바로 공모주 탭 열기)
 function show(tab) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === tab));
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { history.replaceState(null, "", "#" + b.dataset.tab); show(b.dataset.tab); });
-show(location.hash === "#ipo" ? "ipo" : "market");
+show(["ipo", "cards"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "market");
+renderCards();
 
 // ───── 데이터 불러오기. 하나가 실패해도 다른 탭은 보이게 따로따로
 // cache: "no-store" — 브라우저가 어제 파일을 기억해서 보여주는 것 방지
