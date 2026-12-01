@@ -35,7 +35,7 @@ MIN_SHARES = 10  # 균등배정 최소 청약 주식 수 (보통 10주. 증권�
 DEPOSIT = 0.5  # 청약 증거금률 50%
 KEEP_PAST_DAYS = 7  # 청약 끝나고 일주일까지는 '최근 마감'으로 보여줌
 ALERT_RATIO = 500  # 기관경쟁률이 이 값보다 높으면 폰 알림 (11-18: 800 → 500)
-SITE = "https://hj-money-at-a-glance.netlify.app"
+SITE = "https://h2h2h2h2h2h2h2h2.github.io/money-at-a-glance"  # 11-30 Netlify → GitHub Pages
 
 
 # ───────────── [가져오기] 38커뮤니케이션 ─────────────
