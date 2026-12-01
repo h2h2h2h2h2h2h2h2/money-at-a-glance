@@ -29,14 +29,10 @@ jobs:
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }} # 기관경쟁률 500:1 넘으면 폰 알림 (08과 같은 토픽)
-      # 새 데이터를 저장소에도 저장 → 다음 실행의 '직전 값'(중복 알림 방지). 배포가 막혀도 데이터는 남음
+      # 새 데이터를 저장소에 저장 = 사이트 배포. GitHub Pages가 main 브랜치를 그대로 보여주니까 커밋만 하면 몇 분 뒤 사이트에 반영
+      # (11-30 Netlify 무료 크레딧 초과로 배포가 막혀서 GitHub Pages로 이사. 다음 실행의 '직전 값'으로도 씀)
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add data.json ipo.json
           git diff --cached --quiet || (git commit -m "데이터 업데이트 $(TZ=Asia/Seoul date '+%m-%d %H:%M')" && git push)
-      # 숨김파일(.github 등)은 netlify가 알아서 빼고 올림
-      - run: npx -y netlify-cli deploy --prod --dir . --no-build
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
