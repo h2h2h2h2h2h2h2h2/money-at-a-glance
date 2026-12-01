@@ -1,10 +1,8 @@
 name: 공모주 청약 당일 알림
 on:
-  schedule:
-    # 02:00 UTC 월~금 = 한국 월~금 오전 11시 (청약 받는 시간, 보통 10시~16시)
-    # GitHub 사정으로 몇십 분 늦을 수 있음
-    - cron: "0 2 * * 1-5"
-  workflow_dispatch: # GitHub 화면에서 수동 실행 버튼
+  # 12-01: GitHub 예약 실행이 8~9시간씩 늦어서(11시 예약 → 저녁 8시) 예약은 뺌.
+  # cron-job.org가 한국 시간 월~금 오전 11시 정각에 이 작업을 실행시킴 (GitHub API workflow_dispatch)
+  workflow_dispatch: # GitHub 화면 수동 실행 버튼 + cron-job.org가 부르는 입구
 
 jobs:
   alert:

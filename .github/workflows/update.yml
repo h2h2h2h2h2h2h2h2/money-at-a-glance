@@ -5,8 +5,14 @@ on:
     - cron: "30 22 * * 1-5"
     # 10:00 UTC 월~금 = 한국 월~금 저녁 7시 (공모주 수요예측 결과·청약 경쟁률 반영)
     - cron: "0 10 * * 1-5"
-    # GitHub 사정으로 몇십 분 늦을 수 있음
-  workflow_dispatch: # GitHub 화면에서 수동 실행 버튼
+    # 12-01: 이 예약은 몇 시간씩 늦게 돌아서 '예비용'으로만 둠. 정시 실행은 cron-job.org가
+    # 한국 시간 화~토 7:30, 월~금 19:00에 workflow_dispatch로 실행시킴
+  workflow_dispatch: # GitHub 화면 수동 실행 버튼 + cron-job.org가 부르는 입구
+
+# 두 번 겹쳐 돌면 저장(push)이 꼬이니까 하나 끝나고 다음 거 실행
+concurrency:
+  group: update
+  cancel-in-progress: false
 
 # 새 데이터를 저장소에 다시 저장하려면 쓰기 권한 필요
 permissions:
