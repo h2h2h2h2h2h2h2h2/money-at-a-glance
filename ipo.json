@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03 07:31",
+ "updated": "2026-12-03 19:01",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -17,7 +17,7 @@
    "fixed": 2000,
    "inst_ratio": 1150.14,
    "lockup": null,
-   "retail_ratio": null,
+   "retail_ratio": 145.33,
    "brokers": [
     "우리투자증권"
    ],
@@ -309,6 +309,29 @@
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2363"
   },
   {
+   "name": "BNK스팩4호",
+   "spac": true,
+   "market": "코스닥",
+   "industry": "그 외 기타 금융 지원 서비스업",
+   "start": "2027-01-11",
+   "end": "2027-01-12",
+   "status": "청약예정",
+   "dday": 39,
+   "band_low": 2000,
+   "band_high": 2000,
+   "fixed": null,
+   "inst_ratio": null,
+   "lockup": null,
+   "retail_ratio": null,
+   "brokers": [
+    "BNK투자증권"
+   ],
+   "min_amount": 10000,
+   "min_basis": "희망가 상단",
+   "listing": null,
+   "url": "http://www.38.co.kr/html/fund/?o=v&no=2365"
+  },
+  {
    "name": "씨아이에스케미칼",
    "spac": false,
    "market": "코스닥",
@@ -345,7 +368,7 @@
    "fixed": 16500,
    "inst_ratio": 933.57,
    "lockup": "1.78%",
-   "retail_ratio": null,
+   "retail_ratio": 523.63,
    "brokers": [
     "신영증권"
    ],
