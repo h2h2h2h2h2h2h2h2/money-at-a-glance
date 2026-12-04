@@ -1,31 +1,8 @@
 {
- "updated": "2026-12-04 07:31",
+ "updated": "2026-12-04 19:01",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
-  {
-   "name": "이노보테라퓨틱스",
-   "spac": false,
-   "market": "코스닥",
-   "industry": "의학 및 약학 연구개발업",
-   "start": "2026-12-07",
-   "end": "2026-12-08",
-   "status": "청약예정",
-   "dday": 3,
-   "band_low": 20000,
-   "band_high": 24000,
-   "fixed": null,
-   "inst_ratio": null,
-   "lockup": null,
-   "retail_ratio": null,
-   "brokers": [
-    "한국투자증권"
-   ],
-   "min_amount": 120000,
-   "min_basis": "희망가 상단",
-   "listing": null,
-   "url": "http://www.38.co.kr/html/fund/?o=v&no=2351"
-  },
   {
    "name": "마더스제약",
    "spac": false,
@@ -351,7 +328,7 @@
    ],
    "min_amount": 10000,
    "min_basis": "확정",
-   "listing": null,
+   "listing": "2026-12-14",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2354"
   },
   {
