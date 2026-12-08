@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08 08:37",
+ "updated": "2026-12-08 16:50",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -14,17 +14,17 @@
    "dday": 1,
    "band_low": 10000,
    "band_high": 13000,
-   "fixed": null,
-   "inst_ratio": null,
-   "lockup": null,
+   "fixed": 8000,
+   "inst_ratio": 83.81,
+   "lockup": "0.08%",
    "retail_ratio": null,
    "brokers": [
     "한국투자증권",
     "BNK투자증권"
    ],
-   "min_amount": 65000,
-   "min_basis": "희망가 상단",
-   "listing": null,
+   "min_amount": 40000,
+   "min_basis": "확정",
+   "listing": "2026-12-21",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2353"
   },
   {
@@ -143,29 +143,6 @@
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2355"
   },
   {
-   "name": "이나인페이",
-   "spac": false,
-   "market": "코스닥",
-   "industry": "금융 지원 서비스업",
-   "start": "2026-12-16",
-   "end": "2026-12-17",
-   "status": "청약예정",
-   "dday": 8,
-   "band_low": 7500,
-   "band_high": 10500,
-   "fixed": null,
-   "inst_ratio": null,
-   "lockup": null,
-   "retail_ratio": null,
-   "brokers": [
-    "한국투자증권"
-   ],
-   "min_amount": 52500,
-   "min_basis": "희망가 상단",
-   "listing": null,
-   "url": "http://www.38.co.kr/html/fund/?o=v&no=2361"
-  },
-  {
    "name": "피지티",
    "spac": false,
    "market": "코스닥",
@@ -235,6 +212,29 @@
    "min_basis": "희망가 상단",
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2360"
+  },
+  {
+   "name": "이나인페이",
+   "spac": false,
+   "market": "코스닥",
+   "industry": "금융 지원 서비스업",
+   "start": "2027-01-19",
+   "end": "2027-01-20",
+   "status": "청약예정",
+   "dday": 42,
+   "band_low": 7500,
+   "band_high": 10500,
+   "fixed": null,
+   "inst_ratio": null,
+   "lockup": null,
+   "retail_ratio": null,
+   "brokers": [
+    "한국투자증권"
+   ],
+   "min_amount": 52500,
+   "min_basis": "희망가 상단",
+   "listing": null,
+   "url": "http://www.38.co.kr/html/fund/?o=v&no=2361"
   },
   {
    "name": "씨아이에스케미칼",
