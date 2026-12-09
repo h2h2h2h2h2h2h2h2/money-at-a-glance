@@ -201,7 +201,8 @@ def build(raw, today):
         band = [num(x) for x in (r.get("band") or "").split("~")]
         band_low, band_high = (band + [None, None])[:2]
         fixed = num(r.get("fixed"))
-        # 최소 청약금 = 공모가 × 10주 × 50%. 확정 전엔 희망가 맨 위 값으로 계산 (넉넉하게)
+        # 최소 청약금(추정) = 공모가 × 10주 × 50%. 확정 전엔 희망가 맨 위 값으로 계산
+        # 주의: 실제 최소 주수는 증권사마다 10/20/50주 등 다름 (예: 엔키화이트햇 50주). 화면·알림에 "10주 기준" 표시
         price, basis = (fixed, "확정") if fixed else (band_high, "희망가 상단")
         status = "청약중" if start <= today <= end else "청약예정" if today < start else "청약마감"
         lockup = r.get("lockup")
@@ -250,7 +251,7 @@ def alert_text(x):
     lines = [
         f"{x['name']} {x['inst_ratio']:,.2f}:1" + (f" (확약 {x['lockup']})" if x["lockup"] else ""),
         f"청약 {md(x['start'])}~{md(x['end'])} · {', '.join(x['brokers'])}",
-        f"공모가 {price} · 최소 {x['min_amount']:,}원" if x["min_amount"] else f"공모가 {price}",
+        f"공모가 {price} · 최소 {x['min_amount']:,}원~ (10주 기준, 증권사마다 다름)" if x["min_amount"] else f"공모가 {price}",
     ]
     return "\n".join(lines)
 

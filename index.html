@@ -312,7 +312,7 @@ function ipoCard(x) {
       <div><div class="k">공모가</div><div class="v">${price}</div></div>
       <div><div class="k">기관경쟁률</div><div class="v">${inst}</div></div>
       <div><div class="k">청약 증권사</div><div class="v">${x.brokers.map(esc).join(", ") || "-"}</div></div>
-      <div><div class="k">최소 청약금</div><div class="v">${won(x.min_amount)}${x.min_basis && x.min_basis !== "확정" ? `<small>${esc(x.min_basis)} 기준</small>` : ""}</div></div>
+      <div><div class="k">최소 청약금 (추정)</div><div class="v">${won(x.min_amount)}${x.min_amount ? `<small>10주 기준${x.min_basis && x.min_basis !== "확정" ? " · " + esc(x.min_basis) : ""} · 증권사마다 다름</small>` : ""}</div></div>
       <div><div class="k">상장 예정일</div><div class="v">${x.listing ? md(x.listing) : "-"}</div></div>
     </div></div>`;
 }
@@ -326,8 +326,9 @@ function renderIpo(data) {
     html += list.length ? `<div class="ipo">${list.map(ipoCard).join("")}</div>`
       : `<div class="empty">${st === "청약중" ? "지금 청약 중인 공모주는 없어요." : "없어요."}</div>`;
   }
-  html += `<p class="note">최소 청약금 = 공모가 × 10주 × 증거금 50% (균등배정 최소 기준, 증권사마다 다를 수 있어요).
-    공모가 확정 전엔 희망가 맨 위 값으로 계산해서 넉넉하게 잡았어요.<br>
+  html += `<p class="note">최소 청약금 (추정) = 공모가 × 10주 × 증거금 50%. 실제 최소 주수는 증권사마다 10주·20주·50주 등으로 달라서
+    실제 금액은 이 값의 2~5배일 수 있어요 (예: 엔키화이트햇은 신영증권 최소 50주라 412,500원).
+    공모가 확정 전엔 희망가 맨 위 값으로 계산했어요. 청약 전 증권사 공지에서 최소 주수를 꼭 확인하세요.<br>
     출처: <a href="${esc(data.source_url)}" target="_blank" rel="noopener">${esc(data.source)}</a> · ${esc(data.updated)} 기준. 청약 전 증권사 공지를 꼭 확인하세요.</p>`;
   document.getElementById("ipo").innerHTML = html;
 }
