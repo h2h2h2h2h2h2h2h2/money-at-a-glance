@@ -189,7 +189,9 @@ def broker_key(b):
 
 def corp_key(n):
     """회사 이름 맞추기. 스팩: DART '우리투자제1호기업인수목적' = 38 '우리투자스팩1호'"""
-    k = re.sub(r"\s|㈜|\(주\)|주식회사", "", n or "")
+    k = re.sub(r"\s|㈜|\(주\)|주식회사|\(구[^)]*\)", "", n or "")  # '범한메카텍(구.두산메카텍)' → '범한메카텍'
+    for ko, en in ALIAS.items():  # DART '비엔케이제4호...' = 38 'BNK스팩4호'
+        k = k.replace(ko, en)
     return re.sub(r"제?(\d+)호기업인수목적(회사)?", r"스팩\1호", k)
 
 
@@ -508,6 +510,8 @@ def selftest():
     assert broker_key("BNK투자증권") == broker_key("비엔케이투자증권") == "BNK"
     assert broker_key("NH투자증권") == "NH" and broker_key("미래에셋증권") == "미래에셋"
     assert corp_key("우리투자제1호기업인수목적") == "우리투자스팩1호"
+    assert corp_key("비엔케이제4호기업인수목적") == corp_key("BNK스팩4호")
+    assert corp_key("범한메카텍(구.두산메카텍)") == corp_key("범한메카텍")
     lst = parse_dart_list('<table><tr><th>번호</th></tr><tr><td>1</td><td><span>기</span> <a>인터엑스</a></td>'
                           '<td><a href="/dsaf001/main.do?rcpNo=20261208000139">[기재정정] 투자설명서</a></td></tr></table>')
     assert lst == [("인터엑스", "20261208000139")], lst
