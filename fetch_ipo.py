@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -31,7 +32,7 @@ KST = timezone(timedelta(hours=9))
 BASE = "http://www.38.co.kr"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
-MIN_SHARES = 10  # 균등배정 최소 청약 주식 수 (보통 10주. 증권사마다 다를 수 있음)
+MIN_SHARES = 10  # DART에서 최소 주수를 못 찾았을 때만 쓰는 추정값 (실제는 증권사마다 10/20/50/100주 등)
 DEPOSIT = 0.5  # 청약 증거금률 50%
 KEEP_PAST_DAYS = 7  # 청약 끝나고 일주일까지는 '최근 마감'으로 보여줌
 ALERT_RATIO = 500  # 기관경쟁률이 이 값보다 높으면 폰 알림 (11-18: 800 → 500)
@@ -162,6 +163,130 @@ def fetch_38(today):
     return raw
 
 
+# ───────────── [가져오기] DART 최소 청약 주수 (12-09 추가) ─────────────
+# 38에는 최소 청약 주수가 없어서, 금감원 전자공시(DART) 투자설명서의 '청약단위' 표에서 읽음.
+# 예) "[신영증권㈜의 청약주식별 청약단위] 청약주식수 청약단위 50주 이상 ~ 100주 이하 10주 ..." → 신영증권 최소 50주
+# API 키 없이 공시 검색 화면을 그대로 씀. 실패하면 10주 추정으로 돌아감 (사이트는 계속 업데이트)
+
+DART = "https://dart.fss.or.kr"
+UNIT_RE = re.compile(r"[【\[]\s*([^【】\[\]]{2,60}?)\s*[】\]]\s*청약\s*주식\s*수\s*청약\s*단위\s*([\d,]+)\s*주\s*이상")
+ALIAS = {"비엔케이": "BNK", "엔에이치": "NH", "케이비": "KB", "아이비케이": "IBK", "디비": "DB",
+         "에스케이": "SK", "아이엠": "IM", "유비에스": "UBS"}
+
+
+def strip_tags(h):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h).replace("&nbsp;", " ")).strip()
+
+
+def broker_key(b):
+    """'비엔케이투자증권㈜' → 'BNK', '한국투자증권' → '한국' (38과 DART의 증권사 이름 맞추기)"""
+    k = re.sub(r"\s|㈜|\(주\)|주식회사", "", b or "")
+    k = re.sub(r"(투자증권|증권)$", "", k)
+    for ko, en in ALIAS.items():
+        k = k.replace(ko, en)
+    return k.upper()
+
+
+def corp_key(n):
+    """회사 이름 맞추기. 스팩: DART '우리투자제1호기업인수목적' = 38 '우리투자스팩1호'"""
+    k = re.sub(r"\s|㈜|\(주\)|주식회사", "", n or "")
+    return re.sub(r"제?(\d+)호기업인수목적(회사)?", r"스팩\1호", k)
+
+
+def parse_units(text):
+    """투자설명서 글자 → {증권사: 최소 주수}. 표 제목에 증권사 이름이 없으면 키는 ''"""
+    out = {}
+    for label, n in UNIT_RE.findall(text):
+        b = re.search(r"[가-힣A-Za-z]+증권", re.sub(r"㈜|\(주\)|주식회사", "", label))
+        out.setdefault(b.group() if b else "", int(n.replace(",", "")))
+    return out
+
+
+def parse_dart_list(html):
+    """공시 검색 결과 → [(회사명, 접수번호)] (최신순)"""
+    out = []
+    for tr in html.split("<tr")[1:]:
+        m = re.search(r"rcpNo=(\d+)", tr)
+        n = re.match(r"\d+\s+\S\s+(.+?)\s+(?:\[[^\]]*\]\s*)*(?:투자설명서|증권신고서)", strip_tags("<tr" + tr))
+        if m and n:
+            out.append((n.group(1), m.group(1)))
+    return out
+
+
+def dart_get(url, data=None):
+    h = {"User-Agent": UA, "X-Requested-With": "XMLHttpRequest"}
+    if data:
+        h["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
+    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def dart_search(report, start, end):
+    out = []
+    for page in range(1, 4):  # 한 페이지 100건, 채권 투자설명서도 섞여 있어서 최대 3페이지
+        body = urllib.parse.urlencode({"currentPage": page, "maxResults": 100, "maxLinks": 10, "sort": "date",
+                                       "series": "desc", "option": "report", "textCrpNm": "", "reportName": report,
+                                       "startDate": start, "endDate": end}).encode()
+        rows = parse_dart_list(dart_get(f"{DART}/dsab007/detailSearch.ax", body))
+        out += rows
+        if len(rows) < 100:
+            break
+        time.sleep(0.3)
+    return out
+
+
+def dart_units(rcp):
+    """공시 1개의 'I. 모집 또는 매출에 관한 일반사항' 부분만 읽어서 청약단위 표 찾기"""
+    m = dart_get(f"{DART}/dsaf001/main.do?rcpNo={rcp}")
+    dcm = re.search(r"node\d+\['dcmNo'\]\s*=\s*\"(\d+)\"", m).group(1)
+    nodes = [(t, int(e)) for t, e in re.findall(
+        r"node\d+\['text'\]\s*=\s*\"([^\"]*)\";[\s\S]*?node\d+\['eleId'\]\s*=\s*\"(\d+)\"", m)]
+    s = next(e for t, e in nodes if re.match(r"I\.\s*모집 또는 매출에 관한 일반사항", t))
+    e = next((e for t, e in nodes if re.match(r"II\.\s*증권의 주요 권리", t)), s + 6)
+    out = {}
+    for i in range(s, e):
+        time.sleep(0.3)
+        t = strip_tags(dart_get(f"{DART}/report/viewer.do?rcpNo={rcp}&dcmNo={dcm}&eleId={i}&offset=0&length=0&dtd=dart4.xsd"))
+        for k, v in parse_units(t).items():
+            out.setdefault(k, v)
+    return out
+
+
+def fetch_dart_units(raw, today):
+    """→ {38 회사명: {증권사: 최소 주수}}. 투자설명서(청약 직전) 우선, 없으면 증권신고서(수요예측 전)"""
+    start, end = (today - timedelta(days=60)).strftime("%Y%m%d"), today.strftime("%Y%m%d")
+    latest = {}
+    for report in ("투자설명서", "증권신고서(지분증권)"):
+        try:
+            for corp, rcp in dart_search(report, start, end):
+                latest.setdefault(corp_key(corp), rcp)  # 최신순이라 처음 나온 게 최신(정정본)
+        except Exception as e:
+            print(f"⚠️ DART {report} 검색 실패: {e}")
+    out = {}
+    for r in raw:
+        rcp = latest.get(corp_key(r["name"]))
+        if not rcp:
+            print(f"ℹ️ {r['name']}: DART 공시 못 찾음 → 10주 추정")
+            continue
+        try:
+            out[r["name"]] = dart_units(rcp)
+            print(f"DART {r['name']} {rcp}: {out[r['name']]}")
+        except Exception as e:
+            print(f"⚠️ {r['name']} DART 청약단위 실패: {e}")
+    return out
+
+
+def min_by_broker(brokers, units, price):
+    """증권사별 최소 주수·최소 청약금 (DART에서 찾은 것만)"""
+    units = dict(units or {})
+    if "" in units and len(brokers) == 1:  # 표 제목에 증권사 이름이 없어도 단독 주관이면 그 증권사 것
+        units.setdefault(brokers[0], units[""])
+    known = {broker_key(k): v for k, v in units.items() if k}
+    return [{"broker": b, "shares": known[broker_key(b)],
+             "amount": int(price * known[broker_key(b)] * DEPOSIT) if price else None}
+            for b in brokers if broker_key(b) in known]
+
+
 # ───────────── [정리·계산] ─────────────
 
 def num(s):
@@ -192,7 +317,7 @@ def ratio(s):
     return float(v) if v else None
 
 
-def build(raw, today):
+def build(raw, today, units=None):
     items = []
     for r in raw:
         start, end = parse_period(r.get("period"), today.year)
@@ -201,9 +326,12 @@ def build(raw, today):
         band = [num(x) for x in (r.get("band") or "").split("~")]
         band_low, band_high = (band + [None, None])[:2]
         fixed = num(r.get("fixed"))
-        # 최소 청약금(추정) = 공모가 × 10주 × 50%. 확정 전엔 희망가 맨 위 값으로 계산
-        # 주의: 실제 최소 주수는 증권사마다 10/20/50주 등 다름 (예: 엔키화이트햇 50주). 화면·알림에 "10주 기준" 표시
+        # 최소 청약금 = 공모가 × 최소 주수 × 50%. 확정 전엔 희망가 맨 위 값으로 계산
+        # 최소 주수는 DART 청약단위 표(증권사별). 못 찾으면 10주로 추정하고 min_source='추정'
         price, basis = (fixed, "확정") if fixed else (band_high, "희망가 상단")
+        brokers = [b.strip() for b in (r.get("brokers") or "").split(",") if b.strip()]
+        by_broker = min_by_broker(brokers, (units or {}).get(r["name"]), price) if price else []
+        min_amount = min(x["amount"] for x in by_broker) if by_broker else int(price * MIN_SHARES * DEPOSIT) if price else None
         status = "청약중" if start <= today <= end else "청약예정" if today < start else "청약마감"
         lockup = r.get("lockup")
         listing = r.get("listing") or ""
@@ -220,9 +348,11 @@ def build(raw, today):
             "inst_ratio": ratio(r.get("inst_ratio")),
             "lockup": lockup if lockup not in ("", "-", None) else None,
             "retail_ratio": ratio(r.get("retail_ratio")),
-            "brokers": [b.strip() for b in (r.get("brokers") or "").split(",") if b.strip()],
-            "min_amount": int(price * MIN_SHARES * DEPOSIT) if price else None,
+            "brokers": brokers,
+            "min_amount": min_amount,  # 가장 싼 증권사 기준
             "min_basis": basis if price else None,
+            "min_source": ("DART" if by_broker else "추정") if price else None,
+            "min_by_broker": by_broker,
             "listing": listing.replace(".", "-") if re.match(r"\d{4}\.\d{2}\.\d{2}$", listing) else None,
             "url": r.get("url"),
         })
@@ -251,8 +381,13 @@ def alert_text(x):
     lines = [
         f"{x['name']} {x['inst_ratio']:,.2f}:1" + (f" (확약 {x['lockup']})" if x["lockup"] else ""),
         f"청약 {md(x['start'])}~{md(x['end'])} · {', '.join(x['brokers'])}",
-        f"공모가 {price} · 최소 {x['min_amount']:,}원~ (10주 기준, 증권사마다 다름)" if x["min_amount"] else f"공모가 {price}",
+        f"공모가 {price}",
     ]
+    if x.get("min_by_broker"):
+        lines.append("최소 " + " / ".join(f"{re.sub(r'(투자)?증권$', '', m['broker'])} {m['shares']}주 {m['amount']:,}원"
+                                         for m in x["min_by_broker"]))
+    elif x["min_amount"]:
+        lines.append(f"최소 {x['min_amount']:,}원~ (10주 추정, 증권사 공지 확인)")
     return "\n".join(lines)
 
 
@@ -365,6 +500,25 @@ def selftest():
     assert len(p) == 1 and p[0][0] == "오늘 청약 시작: 라마바" and "지금 청약할 수 있어요" in p[0][1]
     assert today_alerts([b], d1) == []  # 기준 못 넘으면 안 보냄
     assert "청약 중!" in fresh_alerts([hi], [b], d1)[0][1]  # 첫날에 처음 넘으면 표시
+    # DART 최소 청약 주수 (12-09 추가, 실제 투자설명서 문구 형식)
+    assert parse_units("[신영증권㈜의 청약주식별 청약단위] 청약주식수 청약단위 50주 이상 ~ 100주 이하 10주") == {"신영증권": 50}
+    assert parse_units("【 한국투자증권㈜의 청약주식별 청약단위 】 청약주식수 청약단위 20주 이상 ~ 100주 이하 10주 "
+                       "【㈜비엔케이투자증권의 청약주식별 청약단위】 청약주식수 청약단위 50주 이상") == {"한국투자증권": 20, "비엔케이투자증권": 50}
+    assert parse_units("[청약주식별 청약단위] 청약주식수 청약단위 100주 이상") == {"": 100}
+    assert broker_key("BNK투자증권") == broker_key("비엔케이투자증권") == "BNK"
+    assert broker_key("NH투자증권") == "NH" and broker_key("미래에셋증권") == "미래에셋"
+    assert corp_key("우리투자제1호기업인수목적") == "우리투자스팩1호"
+    lst = parse_dart_list('<table><tr><th>번호</th></tr><tr><td>1</td><td><span>기</span> <a>인터엑스</a></td>'
+                          '<td><a href="/dsaf001/main.do?rcpNo=20261208000139">[기재정정] 투자설명서</a></td></tr></table>')
+    assert lst == [("인터엑스", "20261208000139")], lst
+    ix = dict(raw[0], name="인터엑스", fixed="8,000", brokers="한국투자증권,BNK투자증권")
+    sp = dict(raw[2], name="우리투자스팩1호", period="2026.11.18~11.19")
+    x1, x2 = build([ix, sp], t, {"인터엑스": {"한국투자증권": 20, "비엔케이투자증권": 50},
+                                 "우리투자스팩1호": {"": 100}})
+    assert x1["min_amount"] == 80_000 and x1["min_source"] == "DART" and [m["shares"] for m in x1["min_by_broker"]] == [20, 50]
+    assert x2["min_amount"] == 100_000 and x2["min_by_broker"][0]["broker"] == "우리투자증권"
+    assert "최소 한국 20주 80,000원 / BNK 50주 200,000원" in alert_text(dict(x1, inst_ratio=600.0))
+    assert a["min_source"] == "추정" and "10주 추정" in alert_text(dict(a, inst_ratio=600.0))
     print("selftest OK")
 
 
@@ -377,7 +531,13 @@ if __name__ == "__main__":
         site_items, _ = prev_snapshot()  # 38을 다시 안 긁고, 저장소에 있는 오늘 아침 값 사용
         notify(today_alerts(site_items, today), f"오늘({today}) 청약 시작하는 {ALERT_RATIO}:1 초과 공모주 없음")
         sys.exit()
-    items = build(fetch_38(today), today)
+    raw = fetch_38(today)
+    try:
+        units = fetch_dart_units(raw, today)
+    except Exception as e:  # DART가 막혀도 사이트 업데이트는 계속 (10주 추정으로)
+        print(f"⚠️ DART 최소 주수 실패: {e}")
+        units = {}
+    items = build(raw, today, units)
     if not items:
         sys.exit("공모주를 하나도 못 받음 — 기존 ipo.json 유지")  # 38 막힘·구조 변경 등. 빈 화면 방지
     prev, _ = prev_snapshot()  # 덮어쓰기 전에 직전 값 읽어두기
