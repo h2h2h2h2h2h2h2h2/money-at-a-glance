@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10 09:41",
+ "updated": "2026-12-10 19:04",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -54,7 +54,7 @@
    "fixed": 10000,
    "inst_ratio": 74.28,
    "lockup": null,
-   "retail_ratio": null,
+   "retail_ratio": 5.22,
    "brokers": [
     "대신증권"
    ],
@@ -82,24 +82,24 @@
    "dday": 1,
    "band_low": 8000,
    "band_high": 11000,
-   "fixed": null,
-   "inst_ratio": null,
-   "lockup": null,
+   "fixed": 6000,
+   "inst_ratio": 217.02,
+   "lockup": "1.85%",
    "retail_ratio": null,
    "brokers": [
     "한국투자증권"
    ],
-   "min_amount": 110000,
-   "min_basis": "희망가 상단",
+   "min_amount": 60000,
+   "min_basis": "확정",
    "min_source": "DART",
    "min_by_broker": [
     {
      "broker": "한국투자증권",
      "shares": 20,
-     "amount": 110000
+     "amount": 60000
     }
    ],
-   "listing": null,
+   "listing": "2026-12-22",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2356"
   },
   {
