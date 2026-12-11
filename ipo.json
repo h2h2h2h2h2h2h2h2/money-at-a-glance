@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11 07:34",
+ "updated": "2026-12-11 12:07",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -351,7 +351,7 @@
    "fixed": 8000,
    "inst_ratio": 83.81,
    "lockup": "0.08%",
-   "retail_ratio": null,
+   "retail_ratio": 1.6,
    "brokers": [
     "한국투자증권",
     "BNK투자증권"
