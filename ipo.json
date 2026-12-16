@@ -1,45 +1,8 @@
 {
- "updated": "2026-12-16 13:43",
+ "updated": "2026-12-16 19:01",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
-  {
-   "name": "피지티",
-   "spac": false,
-   "market": "코스닥",
-   "industry": "그 외 기타 화학제품 제조업",
-   "start": "2026-12-17",
-   "end": "2026-12-18",
-   "status": "청약예정",
-   "dday": 1,
-   "band_low": 18000,
-   "band_high": 20000,
-   "fixed": null,
-   "inst_ratio": null,
-   "lockup": null,
-   "retail_ratio": null,
-   "brokers": [
-    "한국투자증권",
-    "유안타증권"
-   ],
-   "min_amount": 100000,
-   "min_basis": "희망가 상단",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "한국투자증권",
-     "shares": 20,
-     "amount": 200000
-    },
-    {
-     "broker": "유안타증권",
-     "shares": 10,
-     "amount": 100000
-    }
-   ],
-   "listing": null,
-   "url": "http://www.38.co.kr/html/fund/?o=v&no=2363"
-  },
   {
    "name": "BNK스팩4호",
    "spac": true,
@@ -238,6 +201,43 @@
    ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2364"
+  },
+  {
+   "name": "피지티",
+   "spac": false,
+   "market": "코스닥",
+   "industry": "그 외 기타 화학제품 제조업",
+   "start": "2027-01-26",
+   "end": "2027-01-27",
+   "status": "청약예정",
+   "dday": 41,
+   "band_low": 15000,
+   "band_high": 18000,
+   "fixed": null,
+   "inst_ratio": null,
+   "lockup": null,
+   "retail_ratio": null,
+   "brokers": [
+    "한국투자증권",
+    "유안타증권"
+   ],
+   "min_amount": 90000,
+   "min_basis": "희망가 상단",
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "한국투자증권",
+     "shares": 20,
+     "amount": 180000
+    },
+    {
+     "broker": "유안타증권",
+     "shares": 10,
+     "amount": 90000
+    }
+   ],
+   "listing": null,
+   "url": "http://www.38.co.kr/html/fund/?o=v&no=2363"
   },
   {
    "name": "제논",
