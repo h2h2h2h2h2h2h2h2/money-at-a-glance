@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17 11:44",
+ "updated": "2026-12-17 19:05",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -257,16 +257,10 @@
    "brokers": [
     "삼성증권"
    ],
-   "min_amount": 80000,
+   "min_amount": 40000,
    "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "삼성증권",
-     "shares": 20,
-     "amount": 80000
-    }
-   ],
+   "min_source": "추정",
+   "min_by_broker": [],
    "listing": "2026-12-24",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2341"
   },
@@ -288,16 +282,10 @@
    "brokers": [
     "미래에셋증권"
    ],
-   "min_amount": 115000,
+   "min_amount": 57500,
    "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "미래에셋증권",
-     "shares": 20,
-     "amount": 115000
-    }
-   ],
+   "min_source": "추정",
+   "min_by_broker": [],
    "listing": "2026-12-23",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2362"
   },
@@ -319,16 +307,10 @@
    "brokers": [
     "한국투자증권"
    ],
-   "min_amount": 60000,
+   "min_amount": 30000,
    "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "한국투자증권",
-     "shares": 20,
-     "amount": 60000
-    }
-   ],
+   "min_source": "추정",
+   "min_by_broker": [],
    "listing": "2026-12-22",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2356"
   },
@@ -351,21 +333,10 @@
     "한국투자증권",
     "BNK투자증권"
    ],
-   "min_amount": 80000,
+   "min_amount": 40000,
    "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "한국투자증권",
-     "shares": 20,
-     "amount": 80000
-    },
-    {
-     "broker": "BNK투자증권",
-     "shares": 50,
-     "amount": 200000
-    }
-   ],
+   "min_source": "추정",
+   "min_by_broker": [],
    "listing": "2026-12-21",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2353"
   },
@@ -389,14 +360,8 @@
    ],
    "min_amount": 50000,
    "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "대신증권",
-     "shares": 10,
-     "amount": 50000
-    }
-   ],
+   "min_source": "추정",
+   "min_by_broker": [],
    "listing": "2026-12-18",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2358"
   }
