@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22 04:42",
+ "updated": "2026-12-22 07:33",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -23,8 +23,14 @@
    ],
    "min_amount": 10000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "BNK투자증권",
+     "shares": 10,
+     "amount": 10000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2365"
   },
@@ -49,8 +55,19 @@
    ],
    "min_amount": 130000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "대신증권",
+     "shares": 10,
+     "amount": 130000
+    },
+    {
+     "broker": "NH투자증권",
+     "shares": 10,
+     "amount": 130000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2366"
   },
@@ -98,10 +115,16 @@
    "brokers": [
     "한국투자증권"
    ],
-   "min_amount": 52500,
+   "min_amount": 105000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "한국투자증권",
+     "shares": 20,
+     "amount": 105000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2361"
   },
@@ -125,8 +148,14 @@
    ],
    "min_amount": 30000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "KB증권",
+     "shares": 10,
+     "amount": 30000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2348"
   },
@@ -152,8 +181,24 @@
    ],
    "min_amount": 140000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "NH투자증권",
+     "shares": 10,
+     "amount": 140000
+    },
+    {
+     "broker": "유진투자증권",
+     "shares": 10,
+     "amount": 140000
+    },
+    {
+     "broker": "BNK투자증권",
+     "shares": 50,
+     "amount": 700000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2364"
   },
@@ -178,8 +223,19 @@
    ],
    "min_amount": 90000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "한국투자증권",
+     "shares": 20,
+     "amount": 180000
+    },
+    {
+     "broker": "유안타증권",
+     "shares": 10,
+     "amount": 90000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2363"
   },
@@ -201,10 +257,16 @@
    "brokers": [
     "삼성증권"
    ],
-   "min_amount": 40000,
+   "min_amount": 80000,
    "min_basis": "확정",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "삼성증권",
+     "shares": 20,
+     "amount": 80000
+    }
+   ],
    "listing": "2026-12-24",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2341"
   },
@@ -226,10 +288,16 @@
    "brokers": [
     "미래에셋증권"
    ],
-   "min_amount": 57500,
+   "min_amount": 115000,
    "min_basis": "확정",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "미래에셋증권",
+     "shares": 20,
+     "amount": 115000
+    }
+   ],
    "listing": "2026-12-23",
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2362"
   }
