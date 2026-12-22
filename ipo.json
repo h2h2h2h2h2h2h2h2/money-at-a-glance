@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22 19:05",
+ "updated": "2026-12-23 02:26",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -11,7 +11,7 @@
    "start": "2027-01-11",
    "end": "2027-01-12",
    "status": "청약예정",
-   "dday": 20,
+   "dday": 19,
    "band_low": 2000,
    "band_high": 2000,
    "fixed": null,
@@ -42,7 +42,7 @@
    "start": "2027-01-13",
    "end": "2027-01-14",
    "status": "청약예정",
-   "dday": 22,
+   "dday": 21,
    "band_low": 21000,
    "band_high": 26000,
    "fixed": null,
@@ -79,7 +79,7 @@
    "start": "2027-01-18",
    "end": "2027-01-19",
    "status": "청약예정",
-   "dday": 27,
+   "dday": 26,
    "band_low": 17500,
    "band_high": 20200,
    "fixed": null,
@@ -105,7 +105,7 @@
    "start": "2027-01-19",
    "end": "2027-01-20",
    "status": "청약예정",
-   "dday": 28,
+   "dday": 27,
    "band_low": 7500,
    "band_high": 10500,
    "fixed": null,
@@ -136,7 +136,7 @@
    "start": "2027-01-21",
    "end": "2027-01-22",
    "status": "청약예정",
-   "dday": 30,
+   "dday": 29,
    "band_low": 5000,
    "band_high": 6000,
    "fixed": null,
@@ -167,7 +167,7 @@
    "start": "2027-01-25",
    "end": "2027-01-26",
    "status": "청약예정",
-   "dday": 34,
+   "dday": 33,
    "band_low": 22800,
    "band_high": 28000,
    "fixed": null,
@@ -210,7 +210,7 @@
    "start": "2027-01-26",
    "end": "2027-01-27",
    "status": "청약예정",
-   "dday": 35,
+   "dday": 34,
    "band_low": 15000,
    "band_high": 18000,
    "fixed": null,
@@ -247,7 +247,7 @@
    "start": "2027-02-02",
    "end": "2027-02-03",
    "status": "청약예정",
-   "dday": 42,
+   "dday": 41,
    "band_low": 7000,
    "band_high": 9000,
    "fixed": null,
@@ -269,68 +269,6 @@
    ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2367"
-  },
-  {
-   "name": "제논",
-   "spac": false,
-   "market": "코스닥",
-   "industry": "컴퓨터시스템 통합 자문, 구축 및 관리업",
-   "start": "2026-12-14",
-   "end": "2026-12-15",
-   "status": "청약마감",
-   "dday": -7,
-   "band_low": 9700,
-   "band_high": 12200,
-   "fixed": 8000,
-   "inst_ratio": 65.52,
-   "lockup": null,
-   "retail_ratio": 123.88,
-   "brokers": [
-    "삼성증권"
-   ],
-   "min_amount": 80000,
-   "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "삼성증권",
-     "shares": 20,
-     "amount": 80000
-    }
-   ],
-   "listing": "2026-12-24",
-   "url": "http://www.38.co.kr/html/fund/?o=v&no=2341"
-  },
-  {
-   "name": "엠디에스코리아",
-   "spac": false,
-   "market": "코스닥",
-   "industry": "기타 식료품 제조업",
-   "start": "2026-12-14",
-   "end": "2026-12-15",
-   "status": "청약마감",
-   "dday": -7,
-   "band_low": 9500,
-   "band_high": 11500,
-   "fixed": 11500,
-   "inst_ratio": 879.92,
-   "lockup": "1.07%",
-   "retail_ratio": 1795.57,
-   "brokers": [
-    "미래에셋증권"
-   ],
-   "min_amount": 115000,
-   "min_basis": "확정",
-   "min_source": "DART",
-   "min_by_broker": [
-    {
-     "broker": "미래에셋증권",
-     "shares": 20,
-     "amount": 115000
-    }
-   ],
-   "listing": "2026-12-23",
-   "url": "http://www.38.co.kr/html/fund/?o=v&no=2362"
   }
  ]
 }
