@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22 07:33",
+ "updated": "2026-12-22 12:31",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -238,6 +238,37 @@
    ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2363"
+  },
+  {
+   "name": "바이다",
+   "spac": false,
+   "market": "코스닥",
+   "industry": "그 외 기타 전자부품 제조업",
+   "start": "2027-02-02",
+   "end": "2027-02-03",
+   "status": "청약예정",
+   "dday": 42,
+   "band_low": 7000,
+   "band_high": 9000,
+   "fixed": null,
+   "inst_ratio": null,
+   "lockup": null,
+   "retail_ratio": null,
+   "brokers": [
+    "NH투자증권"
+   ],
+   "min_amount": 45000,
+   "min_basis": "희망가 상단",
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "NH투자증권",
+     "shares": 10,
+     "amount": 45000
+    }
+   ],
+   "listing": null,
+   "url": "http://www.38.co.kr/html/fund/?o=v&no=2367"
   },
   {
    "name": "제논",
