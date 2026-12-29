@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29 19:02",
+ "updated": "2026-12-30 02:46",
  "source": "38커뮤니케이션",
  "source_url": "http://www.38.co.kr/html/fund/index.htm?o=k",
  "items": [
@@ -11,7 +11,7 @@
    "start": "2027-01-11",
    "end": "2027-01-12",
    "status": "청약예정",
-   "dday": 13,
+   "dday": 12,
    "band_low": 2000,
    "band_high": 2000,
    "fixed": null,
@@ -23,8 +23,14 @@
    ],
    "min_amount": 10000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "BNK투자증권",
+     "shares": 10,
+     "amount": 10000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2365"
   },
@@ -36,7 +42,7 @@
    "start": "2027-01-13",
    "end": "2027-01-14",
    "status": "청약예정",
-   "dday": 15,
+   "dday": 14,
    "band_low": 21000,
    "band_high": 26000,
    "fixed": null,
@@ -49,8 +55,19 @@
    ],
    "min_amount": 130000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "대신증권",
+     "shares": 10,
+     "amount": 130000
+    },
+    {
+     "broker": "NH투자증권",
+     "shares": 10,
+     "amount": 130000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2366"
   },
@@ -62,7 +79,7 @@
    "start": "2027-01-18",
    "end": "2027-01-19",
    "status": "청약예정",
-   "dday": 20,
+   "dday": 19,
    "band_low": 17500,
    "band_high": 20200,
    "fixed": null,
@@ -88,7 +105,7 @@
    "start": "2027-01-19",
    "end": "2027-01-20",
    "status": "청약예정",
-   "dday": 21,
+   "dday": 20,
    "band_low": 7500,
    "band_high": 10500,
    "fixed": null,
@@ -98,10 +115,16 @@
    "brokers": [
     "한국투자증권"
    ],
-   "min_amount": 52500,
+   "min_amount": 105000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "한국투자증권",
+     "shares": 20,
+     "amount": 105000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2361"
   },
@@ -113,7 +136,7 @@
    "start": "2027-01-21",
    "end": "2027-01-22",
    "status": "청약예정",
-   "dday": 23,
+   "dday": 22,
    "band_low": 5000,
    "band_high": 6000,
    "fixed": null,
@@ -125,8 +148,14 @@
    ],
    "min_amount": 30000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "KB증권",
+     "shares": 10,
+     "amount": 30000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2348"
   },
@@ -138,7 +167,7 @@
    "start": "2027-01-21",
    "end": "2027-01-22",
    "status": "청약예정",
-   "dday": 23,
+   "dday": 22,
    "band_low": 60000,
    "band_high": 70000,
    "fixed": null,
@@ -148,10 +177,16 @@
    "brokers": [
     "미래에셋증권"
    ],
-   "min_amount": 350000,
+   "min_amount": 700000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "미래에셋증권",
+     "shares": 20,
+     "amount": 700000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2368"
   },
@@ -163,7 +198,7 @@
    "start": "2027-01-25",
    "end": "2027-01-26",
    "status": "청약예정",
-   "dday": 27,
+   "dday": 26,
    "band_low": 22800,
    "band_high": 28000,
    "fixed": null,
@@ -177,8 +212,24 @@
    ],
    "min_amount": 140000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "NH투자증권",
+     "shares": 10,
+     "amount": 140000
+    },
+    {
+     "broker": "유진투자증권",
+     "shares": 10,
+     "amount": 140000
+    },
+    {
+     "broker": "BNK투자증권",
+     "shares": 50,
+     "amount": 700000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2364"
   },
@@ -190,7 +241,7 @@
    "start": "2027-01-26",
    "end": "2027-01-27",
    "status": "청약예정",
-   "dday": 28,
+   "dday": 27,
    "band_low": 15000,
    "band_high": 18000,
    "fixed": null,
@@ -203,8 +254,19 @@
    ],
    "min_amount": 90000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "한국투자증권",
+     "shares": 20,
+     "amount": 180000
+    },
+    {
+     "broker": "유안타증권",
+     "shares": 10,
+     "amount": 90000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2363"
   },
@@ -216,7 +278,7 @@
    "start": "2027-02-02",
    "end": "2027-02-03",
    "status": "청약예정",
-   "dday": 35,
+   "dday": 34,
    "band_low": 7000,
    "band_high": 9000,
    "fixed": null,
@@ -228,8 +290,14 @@
    ],
    "min_amount": 45000,
    "min_basis": "희망가 상단",
-   "min_source": "추정",
-   "min_by_broker": [],
+   "min_source": "DART",
+   "min_by_broker": [
+    {
+     "broker": "NH투자증권",
+     "shares": 10,
+     "amount": 45000
+    }
+   ],
    "listing": null,
    "url": "http://www.38.co.kr/html/fund/?o=v&no=2367"
   }
